@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Only Juanda (j) and Saimar (s) can use the app.
+    function who() {
+      return request.auth == null ? null
+        : {'ifIxg50o4aMvbx2t22sFUEW0cVT2': 'j', '9qMWj6I6iIU2mjA23A9OsdzqiYd2': 's'}.get(request.auth.uid, null);
+    }
+
+    // Shared documents: profiles, settings, habit checks, moods, penalties, countdown.
+    match /docs/{key} {
+      allow read, write: if who() != null
+        && key in ['profiles', 'settings', 'checks', 'moods', 'penalties', 'countdown'];
+    }
+
+    // Items of every collection. "privado" items are visible only to their author.
+    match /items/{id} {
+      allow read: if who() != null && (resource.data.vis != 'privado' || resource.data.by == who());
+      allow create: if who() != null && request.resource.data.by == who();
+      // The author can change anything; the other person can only react/reply on
+      // shared items, without changing author or visibility.
+      allow update: if who() != null && (
+        resource.data.by == who()
+        || (resource.data.vis != 'privado'
+            && request.resource.data.by == resource.data.by
+            && request.resource.data.vis == resource.data.vis));
+      allow delete: if who() != null && resource.data.by == who();
+    }
+  }
+}

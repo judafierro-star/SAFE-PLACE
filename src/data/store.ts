@@ -22,8 +22,15 @@ function read<T>(key: string, fallback: T): T {
   return v
 }
 
-function write<T>(key: string, value: T) {
+/** Escucha de escrituras locales (la usa la sincronizacion con Firestore). */
+type RemoteHook = (key: string, value: unknown, prev: unknown) => void
+let remoteHook: RemoteHook | null = null
+export function setRemoteHook(h: RemoteHook | null) { remoteHook = h }
+
+function write<T>(key: string, value: T, fromRemote = false) {
+  const prev = cache.has(key) ? cache.get(key) : undefined
   cache.set(key, value)
+  if (!fromRemote) remoteHook?.(key, value, prev)
   try { localStorage.setItem(PREFIX + key, JSON.stringify(value)) } catch { /* sin espacio */ }
   listeners.get(key)?.forEach(l => l())
 }
@@ -43,6 +50,10 @@ window.addEventListener('storage', e => {
 })
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+
+/** Aplica un valor que llego de la nube, sin devolverlo a la nube. */
+export function applyRemote(key: string, value: unknown) { write(key, value, true) }
+export function readRaw<T>(key: string, fallback: T): T { return read(key, fallback) }
 
 /* ---------- documentos sueltos (ajustes, perfiles) ---------- */
 export function getDoc<T>(key: string, fallback: T): T { return read(key, fallback) }
