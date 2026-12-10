@@ -7,6 +7,7 @@ import { Maestro } from './screens/Maestro'
 import { Mas } from './screens/Mas'
 import { Placeholder } from './screens/Placeholders'
 import { Nosotros } from './screens/nosotros/Nosotros'
+import { JuntosPage } from './screens/juntos/Juntos'
 import { unseenCount, usePosts } from './logic/posts'
 import { ToastHost } from './ui/kit'
 import { TabBar, type Tab } from './ui/TabBar'
@@ -54,6 +55,7 @@ export default function App() {
         {page === 'carrera' && <Carrera who={who} />}
         {page === 'trofeos' && <Trofeos who={who} />}
         {page === 'habitos' && <Habitos who={who} />}
+        {page?.startsWith('j:') && <JuntosPage id={page.slice(2)} who={who} />}
         {!page && tab === 'hoy' && <Hoy who={who} onNosotros={() => setTab('nosotros')} />}
         {!page && tab === 'agenda' && <Agenda who={who} />}
         {!page && tab === 'nosotros' && <Nosotros who={who} />}

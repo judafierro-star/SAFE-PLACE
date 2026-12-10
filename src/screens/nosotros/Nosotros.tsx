@@ -10,14 +10,17 @@ import { carinoStreak, isSealed, markSeen, preguntaHoy, shrinkImage, usePosts, v
 import { Avatar, Section, Sheet, toast } from '../../ui/kit'
 import { HabitList } from '../habits/HabitList'
 import { Composer } from './Composer'
+import { JuntosGrid } from '../juntos/Juntos'
 import { PostCard } from './PostCard'
 
 export const COLORS: Record<Person, string> = { j: '#E10600', s: '#7B5CD6' }
-type View = 'muro' | 'lado' | 'recuerdos'
+type View = 'muro' | 'lado' | 'recuerdos' | 'juntos'
+let lastView: View = 'muro' // se recuerda al volver de una página de Juntos
 type Filter = 'todo' | 'foto' | 'mensaje' | 'reto' | 'sorpresa'
 
 export function Nosotros({ who }: { who: Person }) {
-  const [view, setView] = useState<View>('muro')
+  const [view, setViewS] = useState<View>(lastView)
+  const setView = (v: View) => { lastView = v; setViewS(v) }
   const profiles = useProfiles()
   const other: Person = who === 'j' ? 's' : 'j'
   const [me, setMe] = useState(false)
@@ -25,12 +28,13 @@ export function Nosotros({ who }: { who: Person }) {
     <>
       <h1 className={'large-title' + (who === 's' ? ' hand' : '')}>Nosotros</h1>
       <div className="segmented" role="group" aria-label="Vista" style={{ margin: '10px 0 14px' }}>
-        {([['muro', 'Muro'], ['lado', 'Lado a lado'], ['recuerdos', 'Recuerdos']] as [View, string][]).map(([v, l]) => (
+        {([['muro', 'Muro'], ['lado', 'Lado a lado'], ['recuerdos', 'Recuerdos'], ['juntos', 'Juntos']] as [View, string][]).map(([v, l]) => (
           <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>
         ))}
       </div>
       {view === 'muro' && <Muro who={who} other={other} profiles={profiles} onMe={() => setMe(true)} />}
       {view === 'lado' && <LadoALado who={who} profiles={profiles} />}
+      {view === 'juntos' && <JuntosGrid />}
       {view === 'recuerdos' && <Recuerdos who={who} profiles={profiles} />}
       {me && <ProfileSheet who={who} p={profiles[who]} onClose={() => setMe(false)} />}
     </>

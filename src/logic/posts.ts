@@ -18,6 +18,7 @@ export interface Post extends Base {
   pin?: boolean
   seen: Partial<Record<Person, number>>
   st?: RetoSt
+  sticker?: string           // emoji o imagen pequeña
 }
 export const usePosts = () => useList<Post>('posts')
 export const RX = ['❤️', '😂', '🥺', '🔥', '🙏', '🌻']

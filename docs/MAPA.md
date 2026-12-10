@@ -7,4 +7,5 @@
 | 3 Agenda (holidays CO, repeats, .ics, countdown) | done |
 | 4 Nosotros: wall, side by side + couple goals, memories (jar, album), profile (photo, about), unread badge, private mood detail | done |
 | 7 Firebase: hosting (GitHub Actions), Google sign-in, Firestore rules (firestore.rules), sync (src/firebase/sync.ts) | done (Storage not enabled; rules deployed by REST, not by CI) |
-| 5 Juntos · 6 Mi vida · 8 Push | pending |
+| 5 Juntos: 10 modules in src/screens/juntos (generic FormSheet), tab "Juntos" in Nosotros, sticker posts | done |
+| 6 Mi vida · 8 Push | pending |

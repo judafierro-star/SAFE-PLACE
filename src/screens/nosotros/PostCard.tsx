@@ -60,7 +60,8 @@ export function PostCard({ p, who, names, colors, avatars, onEdit, onZoom }: {
             <figcaption><span className="hand">{p.text}</span>{p.place && <small>📍 {p.place}</small>}</figcaption>
           </figure>
         )}
-        {!p.img && p.kind !== 'reto' && (
+        {p.sticker && <div className="sticker-big">{p.sticker.startsWith('data:') ? <img src={p.sticker} alt="Sticker" /> : p.sticker}</div>}
+        {!p.img && !p.sticker && p.kind !== 'reto' && (
           <div className={'postit ' + p.kind} style={{ background: p.color, rotate: `${(p.ts % 4) - 1.5}deg` }}>
             {p.kind === 'gratitud' && <span className="ptag">🙏 Gratitud</span>}
             <p className="hand">{p.text}</p>
