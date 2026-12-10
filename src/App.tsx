@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react'
+import { useSession } from './auth/session'
+import { useSettings } from './data/settings'
+import { Chooser } from './screens/Chooser'
+import { Hoy } from './screens/Hoy'
+import { Maestro } from './screens/Maestro'
+import { Mas } from './screens/Mas'
+import { Placeholder } from './screens/Placeholders'
+import { ToastHost } from './ui/kit'
+import { TabBar, type Tab } from './ui/TabBar'
+import { NavCtx, type Page } from './ui/nav'
+import { Carrera } from './screens/carrera/Carrera'
+import { Trofeos } from './screens/carrera/Trofeos'
+import { Habitos } from './screens/habits/Habitos'
+import { Agenda } from './screens/agenda/Agenda'
+
+const THEME = { j: 't-pitwall', s: 't-girasol', m: 't-maestro' } as const
+
+function useDark(pref: 'auto' | 'claro' | 'oscuro') {
+  const mq = matchMedia('(prefers-color-scheme: dark)')
+  const [sys, setSys] = useState(mq.matches)
+  useEffect(() => { const f = () => setSys(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f) }, [mq])
+  return pref === 'oscuro' || (pref === 'auto' && sys)
+}
+
+export default function App() {
+  const who = useSession()
+  const settings = useSettings()
+  const [tab, setTab] = useState<Tab>('hoy')
+  const [stack, setStack] = useState<Page[]>([])
+  const page = stack[stack.length - 1]
+  const nav = { push: (p: Page) => setStack(s => [...s, p]), pop: () => setStack(s => s.slice(0, -1)) }
+  const dark = useDark(who === 'j' || who === 's' ? settings.appearance[who] : 'auto')
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.className = `${who ? THEME[who] : 't-maestro'}${dark ? ' dark' : ''}`
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg'))
+    document.title = settings.appTitle
+  }, [who, dark, settings.appTitle])
+  useEffect(() => { scrollTo(0, 0) }, [tab, page])
+  useEffect(() => { setTab('hoy'); setStack([]) }, [who])
+
+  if (!who) return <div className="app"><Chooser /><ToastHost /></div>
+  if (who === 'm') return <div className="app"><Maestro /><ToastHost /></div>
+
+  return (
+    <NavCtx.Provider value={nav}>
+    <div className="app">
+      <main className="screen">
+        {page === 'carrera' && <Carrera who={who} />}
+        {page === 'trofeos' && <Trofeos who={who} />}
+        {page === 'habitos' && <Habitos who={who} />}
+        {!page && tab === 'hoy' && <Hoy who={who} />}
+        {!page && tab === 'agenda' && <Agenda who={who} />}
+        {!page && tab === 'nosotros' && <Placeholder id="nosotros" who={who} />}
+        {!page && tab === 'vida' && <Placeholder id="vida" who={who} />}
+        {!page && tab === 'mas' && <Mas who={who} />}
+      </main>
+      <TabBar tab={tab} onTab={t => { setStack([]); setTab(t) }} />
+      <ToastHost />
+    </div>
+    </NavCtx.Provider>
+  )
+}

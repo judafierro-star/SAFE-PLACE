@@ -1,0 +1,21 @@
+/* ===== Pit Wall (Juanda): muro de boxes, sobrio ===== */
+.t-pitwall{--accent:#E10600;--on-accent:#fff;--sector-p:#A855F7;--sector-g:#22C55E;--sector-y:#EAB308;--font-display:"Barlow Condensed",var(--font)}
+.t-pitwall.dark{--bg:#0B0B0D;--bg2:#17171A;--bg3:#202024;--sep:rgba(255,255,255,.1);--accent:#FF2D20;--bar:rgba(14,14,16,.92)}
+.t-pitwall .large-title{text-transform:uppercase;font-style:italic;font-weight:700;letter-spacing:.02em;font-size:38px}
+.t-pitwall .checker{height:4px;margin:0 -16px 10px;background:repeating-conic-gradient(var(--label) 0 25%,transparent 0 50%) 0 0/8px 8px;opacity:.55}
+.t-pitwall .kpi-v{font-family:var(--font-num);font-size:28px;font-weight:700;letter-spacing:-.02em}
+.t-pitwall .kpi-l{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label2)}
+.t-pitwall .card{border:.5px solid var(--sep)}
+
+/* ===== Girasol (Saimar): cálido con forma iOS ===== */
+.t-girasol{--accent:#7B5CD6;--sun:#F6C026;--rose:#F25C8B;--bg:#F6F1FD;--bg3:#EFE6FC;--cork:#C98E58}
+.t-girasol.dark{--bg:#14101C;--bg2:#221B2E;--bg3:#2D2440;--accent:#B9A3F4;--on-accent:#1B1230;--bar:rgba(24,19,33,.92)}
+.t-girasol .hand{font-family:var(--font-hand);font-weight:700}
+.t-girasol .large-title.hand{font-size:42px;font-weight:700;letter-spacing:0}
+
+/* ===== Maestro ===== */
+.t-maestro{--accent:#5856D6}
+.t-girasol .cork{display:grid;gap:12px;padding:16px;border-radius:var(--r-card);background:var(--cork) radial-gradient(#0000001a 1px,transparent 1.3px) 0 0/10px 10px;box-shadow:inset 0 0 0 3px #B9794A}
+.t-girasol .pin-note{position:relative;display:grid;gap:4px;padding:14px 12px 12px;background:#FFFDF6;color:#2B2433;border-radius:3px;box-shadow:0 4px 10px #0003}
+.t-girasol .pin-note::before{content:"";position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,var(--rose) 45%,#9B1C4A)}
+.t-girasol .pin-note .sub{color:#5A5266;font-size:13px}

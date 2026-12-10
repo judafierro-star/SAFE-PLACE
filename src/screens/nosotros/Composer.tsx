@@ -1,0 +1,62 @@
+import { useRef, useState } from 'react'
+import { add, update } from '../../data/store'
+import type { Person } from '../../data/types'
+import { addDays, today } from '../../logic/dates'
+import { NOTE_COLORS, retoSemana, shrinkImage, type Post, type PostKind } from '../../logic/posts'
+import { Sheet, toast } from '../../ui/kit'
+
+const KINDS: { k: PostKind; label: string; ph: string }[] = [
+  { k: 'mensaje', label: 'Mensajito', ph: 'Escríbele algo bonito…' },
+  { k: 'foto', label: 'Foto', ph: 'Pie de foto' },
+  { k: 'gratitud', label: 'Gratitud', ph: 'Hoy le doy gracias a Dios por…' },
+  { k: 'reto', label: 'Reto', ph: 'Te reto a…' },
+]
+
+export function Composer({ who, other, initial, edit, onClose }: { who: Person; other: string; initial?: Partial<Post>; edit?: Post; onClose: () => void }) {
+  const [p, setP] = useState<Partial<Post>>(edit ?? { kind: 'mensaje', text: '', color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)], ...initial })
+  const [surprise, setSurprise] = useState(!!edit?.until)
+  const file = useRef<HTMLInputElement>(null)
+  const set = (x: Partial<Post>) => setP({ ...p, ...x })
+  const ok = p.kind === 'foto' ? !!p.img : !!p.text?.trim()
+
+  const pick = async (f?: File) => { if (f) set({ img: await shrinkImage(f), kind: p.kind === 'mensaje' ? 'foto' : p.kind }) }
+  const save = () => {
+    const data = { kind: p.kind!, text: p.text?.trim() ?? '', img: p.img, place: p.place?.trim() || undefined, color: p.color, until: surprise ? p.until || addDays(today(), 1) : undefined, st: p.kind === 'reto' ? (p.st ?? 'propuesto') : undefined }
+    if (edit) update<Post>('posts', edit.id, data)
+    else add<Post>('posts', { ...data, rx: {}, replies: [], seen: {} }, who, 'compartido')
+    toast(surprise ? `Sorpresa guardada para ${other}` : 'Publicado'); onClose()
+  }
+
+  return (
+    <Sheet title={edit ? 'Editar' : 'Nueva publicación'} onClose={onClose} action={<button className="btn plain" style={{ fontWeight: 600 }} disabled={!ok} onClick={save}>{edit ? 'Guardar' : 'Publicar'}</button>}>
+      <div className="segmented" role="group" aria-label="Tipo">
+        {KINDS.map(k => <button key={k.k} aria-pressed={p.kind === k.k} onClick={() => set({ kind: k.k })}>{k.label}</button>)}
+      </div>
+
+      {(p.kind === 'foto' || p.img) && (
+        <button className="photo-pick" onClick={() => file.current?.click()}>
+          {p.img ? <img src={p.img} alt="Foto elegida" /> : <span>📷 Elegir o tomar foto</span>}
+        </button>
+      )}
+      <input ref={file} type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0])} />
+
+      <div className={'compose-note' + (p.kind === 'foto' ? ' cap' : '')} style={{ background: p.kind === 'foto' ? 'var(--bg2)' : p.color }}>
+        <textarea autoFocus placeholder={KINDS.find(k => k.k === p.kind)!.ph} value={p.text} onChange={e => set({ text: e.target.value })} />
+      </div>
+      {p.kind === 'reto' && <button className="btn plain" onClick={() => set({ text: retoSemana() })}>Usar el reto de la semana: “{retoSemana()}”</button>}
+      {p.kind !== 'foto' && (
+        <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Color">
+          {NOTE_COLORS.map(c => <button key={c} className="swatch" aria-pressed={p.color === c} style={{ background: c }} onClick={() => set({ color: c })} aria-label="Color" />)}
+        </div>
+      )}
+
+      <div className="group" style={{ marginTop: 16 }}>
+        {p.kind !== 'foto' && !p.img && <button className="row" onClick={() => file.current?.click()}><span className="grow" style={{ color: 'var(--accent)' }}>📷 Agregar foto</span></button>}
+        {p.kind === 'foto' && <label className="row"><span className="grow">Lugar</span><input className="field" value={p.place ?? ''} onChange={e => set({ place: e.target.value })} placeholder="Opcional" /></label>}
+        <label className="row"><span className="grow">Sorpresa<span className="sub">{other} la verá desde la fecha que elijas</span></span>
+          <input type="checkbox" className="toggle" checked={surprise} onChange={e => setSurprise(e.target.checked)} /></label>
+        {surprise && <label className="row"><span className="grow">Se abre el</span><input className="field" type="date" min={addDays(today(), 1)} style={{ maxWidth: 160 }} value={p.until ?? addDays(today(), 1)} onChange={e => set({ until: e.target.value })} /></label>}
+      </div>
+    </Sheet>
+  )
+}

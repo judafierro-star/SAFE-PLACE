@@ -1,0 +1,95 @@
+import { useRef, useState } from 'react'
+import { setPin, signOut, useProfiles } from '../auth/session'
+import { exportAll, importAll, patchDoc } from '../data/store'
+import { DEFAULT_SETTINGS, useSettings } from '../data/settings'
+import type { Person, Settings } from '../data/types'
+import { Avatar, Section, Sheet, toast } from '../ui/kit'
+import { useNav } from '../ui/nav'
+
+const APP: Settings['appearance'][Person][] = ['auto', 'claro', 'oscuro']
+
+export function Mas({ who }: { who: Person }) {
+  const profiles = useProfiles()
+  const settings = useSettings()
+  const me = profiles[who]
+  const [pinSheet, setPinSheet] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const { push } = useNav()
+
+  const setAppearance = (a: Settings['appearance'][Person]) =>
+    patchDoc('settings', DEFAULT_SETTINGS, { appearance: { ...settings.appearance, [who]: a } })
+
+  const download = () => {
+    const blob = new Blob([exportAll()], { type: 'application/json' })
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `safe-place-${new Date().toISOString().slice(0, 10)}.json` })
+    a.click(); URL.revokeObjectURL(a.href)
+  }
+  const upload = async (f: File) => {
+    try { toast(`Importados ${importAll(await f.text())} grupos de datos`) } catch (e) { toast((e as Error).message) }
+  }
+
+  return (
+    <>
+      <h1 className={'large-title' + (who === 's' ? ' hand' : '')}>Más</h1>
+      <div className="group" style={{ marginTop: 12 }}>
+        <div className="row" style={{ padding: '12px 16px' }}>
+          <Avatar name={me.name} src={me.avatar} size={56} color={who === 'j' ? '#E10600' : '#7B5CD6'} />
+          <span className="grow"><b style={{ fontSize: 20 }}>{me.name}</b><span className="sub">{who === 'j' ? 'Tema Pit Wall' : 'Tema Girasol'}</span></span>
+        </div>
+      </div>
+
+      <Section title="Progreso">
+        <div className="group">
+          <button className="row" onClick={() => push('trofeos')}><span className="grow">{who === 'j' ? 'Vitrina de trofeos' : 'Mis stickers y logros'}</span><span className="chev">›</span></button>
+          <button className="row" onClick={() => push('carrera')}><span className="grow">Carrera y campeonato</span><span className="chev">›</span></button>
+          <button className="row" onClick={() => push('habitos')}><span className="grow">Mis hábitos</span><span className="chev">›</span></button>
+        </div>
+      </Section>
+
+      <Section title="Apariencia">
+        <div className="group" style={{ padding: 12 }}>
+          <div className="segmented" role="group" aria-label="Apariencia">
+            {APP.map(a => <button key={a} aria-pressed={settings.appearance[who] === a} onClick={() => setAppearance(a)}>{a[0].toUpperCase() + a.slice(1)}</button>)}
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Seguridad" footer="La clave protege este dispositivo. Al conectar Firebase se suma Iniciar sesión con Apple y Face ID.">
+        <div className="group">
+          <button className="row" onClick={() => setPinSheet(true)}><span className="grow">{me.pinHash ? 'Cambiar clave' : 'Poner clave'}</span><span className="chev">›</span></button>
+          {me.pinHash && <button className="row" onClick={async () => { await setPin(who, null); toast('Clave quitada') }}><span className="grow" style={{ color: 'var(--red)' }}>Quitar clave</span></button>}
+        </div>
+      </Section>
+
+      <Section title="Datos" footer="Guarda una copia de todo o trae los datos del artefacto anterior.">
+        <div className="group">
+          <button className="row" onClick={download}><span className="grow">Exportar todo</span><span className="chev">›</span></button>
+          <button className="row" onClick={() => file.current?.click()}><span className="grow">Importar</span><span className="chev">›</span></button>
+        </div>
+        <input ref={file} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
+      </Section>
+
+      <Section>
+        <div className="group"><button className="row" onClick={signOut}><span className="grow" style={{ color: 'var(--red)', textAlign: 'center' }}>Cambiar de perfil</span></button></div>
+      </Section>
+      <p className="section-f" style={{ textAlign: 'center', marginTop: 20 }}>{settings.appTitle} · versión 0.1</p>
+
+      {pinSheet && <PinSheet who={who} onClose={() => setPinSheet(false)} />}
+    </>
+  )
+}
+
+export function PinSheet({ who, onClose }: { who: 'j' | 's' | 'm'; onClose: () => void }) {
+  const [a, setA] = useState(''), [b, setB] = useState('')
+  const ok = /^\d{4,6}$/.test(a) && a === b
+  const save = async () => { await setPin(who, a); toast('Clave guardada'); onClose() }
+  return (
+    <Sheet title="Clave" onClose={onClose} action={<button className="btn plain" disabled={!ok} onClick={save} style={{ fontWeight: 600 }}>Guardar</button>}>
+      <div className="group">
+        <label className="row"><span className="grow">Nueva clave</span><input className="field" inputMode="numeric" type="password" maxLength={6} placeholder="4 a 6 dígitos" value={a} onChange={e => setA(e.target.value.replace(/\D/g, ''))} /></label>
+        <label className="row"><span className="grow">Repetir</span><input className="field" inputMode="numeric" type="password" maxLength={6} value={b} onChange={e => setB(e.target.value.replace(/\D/g, ''))} /></label>
+      </div>
+      {b.length >= 4 && a !== b && <p className="section-f" style={{ color: 'var(--red)' }}>Las claves no coinciden</p>}
+    </Sheet>
+  )
+}

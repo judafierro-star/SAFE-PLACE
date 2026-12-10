@@ -1,0 +1,77 @@
+import { getDoc, list, update, useList } from '../data/store'
+import type { Base, Person } from '../data/types'
+import { addDays, parse, today } from './dates'
+
+export type PostKind = 'mensaje' | 'foto' | 'gratitud' | 'reto'
+export type RetoSt = 'propuesto' | 'aceptado' | 'cumplido'
+export interface Reply { by: Person; text: string; ts: number }
+export interface Post extends Base {
+  kind: PostKind
+  text: string
+  img?: string
+  place?: string
+  color?: string             // color del post-it
+  until?: string             // sorpresa: el otro la ve desde esta fecha
+  opened?: boolean           // el otro ya abrió el sobre
+  rx: Partial<Record<Person, string>>
+  replies: Reply[]
+  pin?: boolean
+  seen: Partial<Record<Person, number>>
+  st?: RetoSt
+}
+export const usePosts = () => useList<Post>('posts')
+export const RX = ['❤️', '😂', '🥺', '🔥', '🙏', '🌻']
+export const NOTE_COLORS = ['#FFE58A', '#FFC9D6', '#C9E8FF', '#D7F5C8', '#E4D6FF', '#FFD8B5']
+
+/** Lo que `viewer` puede ver del muro: sorpresas ocultas hasta su fecha. */
+export function visiblePost(p: Post, viewer: Person) {
+  return p.by === viewer || !p.until || p.until <= today()
+}
+export const isSealed = (p: Post, viewer: Person) => p.by !== viewer && !!p.until && !p.opened
+
+export function markSeen(viewer: Person) {
+  const t = Date.now()
+  for (const p of list<Post>('posts')) if (p.by !== viewer && !p.seen?.[viewer] && visiblePost(p, viewer)) update<Post>('posts', p.id, { seen: { [viewer]: t } })
+}
+export function unseenCount(posts: Post[], viewer: Person) {
+  return posts.filter(p => p.by !== viewer && !p.seen?.[viewer] && visiblePost(p, viewer)).length
+}
+
+/** Días seguidos en que los dos dejaron al menos un mensaje. */
+export function carinoStreak(posts: Post[]) {
+  const by = new Set(posts.map(p => `${new Date(p.ts).toISOString().slice(0, 10)}_${p.by}`))
+  const both = (d: string) => by.has(`${d}_j`) && by.has(`${d}_s`)
+  let n = 0, d = both(today()) ? today() : addDays(today(), -1)
+  while (both(d)) { n++; d = addDays(d, -1) }
+  return n
+}
+
+export const PREGUNTAS = [
+  '¿Cuál fue el mejor momento de tu semana?', '¿Qué es algo que te hizo sonreír hoy?', '¿Qué lugar te gustaría que conociéramos juntos?',
+  '¿Qué canción te recuerda a nosotros?', '¿Qué admiras de mí que no te he escuchado decir?', '¿Qué sueño tienes para este año?',
+  '¿Cuál es tu recuerdo favorito de nosotros?', '¿Qué puedo hacer esta semana para que te sientas amado/a?', '¿Por qué le das gracias a Dios hoy?',
+  '¿Qué plan te gustaría para el próximo fin de semana?', '¿Qué te preocupa y quieres que oremos juntos?', '¿Qué comida te recuerda a tu infancia?',
+  '¿Qué es lo más bonito que alguien hizo por ti?', '¿Cómo te imaginas nuestra vida en 5 años?', '¿Qué aprendiste esta semana?',
+  '¿Qué pequeño detalle mío te gusta?', '¿Qué serie o película deberíamos ver juntos?', '¿Qué te gustaría que hiciéramos más seguido?',
+]
+export const RETOS = [
+  'Escríbele una carta a mano', 'Cocinen algo nuevo juntos', 'Oren juntos 3 noches seguidas', 'Una cita sin celulares',
+  'Recuerden su primera cita en el mismo lugar', 'Hagan una lista de 10 cosas que aman del otro', 'Caminata al atardecer',
+  'Lean juntos un capítulo de la Biblia', 'Planeen una sorpresa pequeña', 'Hagan un picnic en casa',
+]
+export const doy = () => { const d = parse(today()); return Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 864e5) }
+export const preguntaHoy = () => PREGUNTAS[doy() % PREGUNTAS.length]
+export const retoSemana = () => RETOS[Math.floor(doy() / 7) % RETOS.length]
+
+/** Reduce una foto a máx. 1280 px en JPEG para guardarla (en la Parte 7 irá a Storage). */
+export async function shrinkImage(file: File, max = 1280, q = 0.82): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url })
+    const s = Math.min(1, max / Math.max(img.width, img.height))
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * s), height: Math.round(img.height * s) })
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL('image/jpeg', q)
+  } finally { URL.revokeObjectURL(url) }
+}
+export { getDoc }
