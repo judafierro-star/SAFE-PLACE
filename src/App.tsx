@@ -6,6 +6,8 @@ import { Hoy } from './screens/Hoy'
 import { Maestro } from './screens/Maestro'
 import { Mas } from './screens/Mas'
 import { Placeholder } from './screens/Placeholders'
+import { Nosotros } from './screens/nosotros/Nosotros'
+import { unseenCount, usePosts } from './logic/posts'
 import { ToastHost } from './ui/kit'
 import { TabBar, type Tab } from './ui/TabBar'
 import { NavCtx, type Page } from './ui/nav'
@@ -29,6 +31,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('hoy')
   const [stack, setStack] = useState<Page[]>([])
   const page = stack[stack.length - 1]
+  const posts = usePosts()
   const nav = { push: (p: Page) => setStack(s => [...s, p]), pop: () => setStack(s => s.slice(0, -1)) }
   const dark = useDark(who === 'j' || who === 's' ? settings.appearance[who] : 'auto')
 
@@ -51,13 +54,13 @@ export default function App() {
         {page === 'carrera' && <Carrera who={who} />}
         {page === 'trofeos' && <Trofeos who={who} />}
         {page === 'habitos' && <Habitos who={who} />}
-        {!page && tab === 'hoy' && <Hoy who={who} />}
+        {!page && tab === 'hoy' && <Hoy who={who} onNosotros={() => setTab('nosotros')} />}
         {!page && tab === 'agenda' && <Agenda who={who} />}
-        {!page && tab === 'nosotros' && <Placeholder id="nosotros" who={who} />}
+        {!page && tab === 'nosotros' && <Nosotros who={who} />}
         {!page && tab === 'vida' && <Placeholder id="vida" who={who} />}
         {!page && tab === 'mas' && <Mas who={who} />}
       </main>
-      <TabBar tab={tab} onTab={t => { setStack([]); setTab(t) }} />
+      <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />
       <ToastHost />
     </div>
     </NavCtx.Provider>

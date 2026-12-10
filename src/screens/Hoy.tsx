@@ -1,3 +1,4 @@
+import { unseenCount, usePosts } from '../logic/posts'
 import { useState } from 'react'
 import type { Person } from '../data/types'
 import { useProfiles } from '../auth/session'
@@ -26,8 +27,15 @@ function AgendaToday({ who }: { who: Person }) {
 
 const fmtDate = () => { const s = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1) }
 
-export function Hoy({ who }: { who: Person }) {
-  return who === 'j' ? <HoyJuanda /> : <HoySaimar />
+export function Hoy({ who, onNosotros }: { who: Person; onNosotros?: () => void }) {
+  return <>{onNosotros && <WallNotice who={who} onGo={onNosotros} />}{who === 'j' ? <HoyJuanda /> : <HoySaimar />}</>
+}
+
+function WallNotice({ who, onGo }: { who: Person; onGo: () => void }) {
+  const n = unseenCount(usePosts(), who)
+  const other = useProfiles()[who === 'j' ? 's' : 'j'].name
+  if (!n) return null
+  return <button className="card notice" onClick={onGo}><span style={{ fontSize: 26 }}>💌</span><span className="grow"><b>{other} te dejó {n === 1 ? 'un mensaje' : `${n} mensajes`}</b><span className="sub">Toca para ver el muro</span></span><span className="chev">›</span></button>
 }
 
 /** Lo que ve `viewer` de los hábitos de `p` hoy (respeta lo privado). */

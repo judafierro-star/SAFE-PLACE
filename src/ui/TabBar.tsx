@@ -7,13 +7,13 @@ const TABS: { id: Tab; label: string; Icon: typeof IcHoy }[] = [
   { id: 'vida', label: 'Mi vida', Icon: IcVida },
   { id: 'mas', label: 'Más', Icon: IcMas },
 ]
-export function TabBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+export function TabBar({ tab, onTab, badges = {} }: { tab: Tab; onTab: (t: Tab) => void; badges?: Partial<Record<Tab, number>> }) {
   return (
     <nav className="tabbar" aria-label="Secciones">
       <div className="tabbar-in">
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => onTab(id)}>
-            <Icon />{label}
+            <Icon />{label}{!!badges[id] && <span className="tbadge">{badges[id]}</span>}
           </button>
         ))}
       </div>

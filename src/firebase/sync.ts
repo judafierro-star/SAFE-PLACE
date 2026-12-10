@@ -15,7 +15,7 @@ export const UIDS: Record<string, Person> = {
   '9qMWj6I6iIU2mjA23A9OsdzqiYd2': 's',
 }
 export const SYNC_DOCS = ['profiles', 'settings', 'checks', 'moods', 'penalties', 'countdown']
-export const COLS = ['habits', 'events', 'posts', 'goals', 'contribs']
+export const COLS = ['habits', 'events', 'posts', 'goals', 'moodnotes', 'gratitude']
 
 let db: Firestore | null = null
 let stops: (() => void)[] = []

@@ -18,6 +18,7 @@ export interface Profile {
   theme: 'pitwall' | 'girasol' | 'maestro'
   pinHash?: string
   avatar?: string
+  about?: string
 }
 
 export interface Settings {
