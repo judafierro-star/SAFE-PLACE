@@ -8,6 +8,7 @@ export type Field =
   | { k: string; label: string; type: 'select'; options: string[]; req?: boolean }
   | { k: string; label: string; type: 'img' }
   | { k: string; label: string; type: 'stars' }
+  | { k: string; label: string; type: 'toggle' }
 
 type Vals = Record<string, any>
 
@@ -39,6 +40,8 @@ export function FormSheet({ title, fields, initial = {}, onSave, onDelete, onClo
             <span className="grow">{f.label}</span>
             {f.type === 'select' ? (
               <select className="field" value={v[f.k] ?? ''} onChange={e => set(f.k, e.target.value)}>{f.options.map(o => <option key={o}>{o}</option>)}</select>
+            ) : f.type === 'toggle' ? (
+              <input type="checkbox" className="toggle" checked={!!v[f.k]} onChange={e => set(f.k, e.target.checked)} />
             ) : f.type === 'stars' ? (
               <span className="stars">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" aria-label={`${n} estrellas`} onClick={e => { e.preventDefault(); set(f.k, v[f.k] === n ? 0 : n) }}>{n <= (v[f.k] ?? 0) ? '★' : '☆'}</button>)}</span>
             ) : (

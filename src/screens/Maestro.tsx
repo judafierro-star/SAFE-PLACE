@@ -6,7 +6,7 @@ import type { Person, Profile, Who } from '../data/types'
 import { Section, toast } from '../ui/kit'
 import { PinSheet } from './Mas'
 
-const SECTIONS = ['Universidad', 'Finanzas', 'Fe', 'Taller', 'Salud', 'Proyectos', 'Amigos', 'Trabajo', 'Iglesia', 'Paddock', 'Juntos', 'Muro']
+const SECTIONS = ['Universidad', 'Finanzas', 'Fe', 'Taller', 'Salud', 'Proyectos', 'Amigos', 'Trabajo', 'Iglesia', 'Paddock', 'Revisión', 'Juntos', 'Muro']
 
 export function Maestro() {
   const s = useSettings()

@@ -5,9 +5,9 @@ import { Chooser } from './screens/Chooser'
 import { Hoy } from './screens/Hoy'
 import { Maestro } from './screens/Maestro'
 import { Mas } from './screens/Mas'
-import { Placeholder } from './screens/Placeholders'
 import { Nosotros } from './screens/nosotros/Nosotros'
 import { JuntosPage } from './screens/juntos/Juntos'
+import { MiVida, VidaPage } from './screens/vida/MiVida'
 import { unseenCount, usePosts } from './logic/posts'
 import { ToastHost } from './ui/kit'
 import { TabBar, type Tab } from './ui/TabBar'
@@ -55,11 +55,12 @@ export default function App() {
         {page === 'carrera' && <Carrera who={who} />}
         {page === 'trofeos' && <Trofeos who={who} />}
         {page === 'habitos' && <Habitos who={who} />}
+        {page?.startsWith('v:') && <VidaPage id={page.split(':')[1]} owner={page.split(':')[2] as 'j' | 's'} who={who} />}
         {page?.startsWith('j:') && <JuntosPage id={page.slice(2)} who={who} />}
         {!page && tab === 'hoy' && <Hoy who={who} onNosotros={() => setTab('nosotros')} />}
         {!page && tab === 'agenda' && <Agenda who={who} />}
         {!page && tab === 'nosotros' && <Nosotros who={who} />}
-        {!page && tab === 'vida' && <Placeholder id="vida" who={who} />}
+        {!page && tab === 'vida' && <MiVida who={who} />}
         {!page && tab === 'mas' && <Mas who={who} />}
       </main>
       <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />

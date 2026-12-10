@@ -1,3 +1,5 @@
+import { useList } from '../data/store'
+import { monthSummary, money, type Tx } from '../logic/finance'
 import { unseenCount, usePosts } from '../logic/posts'
 import { useState } from 'react'
 import type { Person } from '../data/types'
@@ -29,6 +31,12 @@ const fmtDate = () => { const s = new Date().toLocaleDateString('es-CO', { weekd
 
 export function Hoy({ who, onNosotros }: { who: Person; onNosotros?: () => void }) {
   return <>{onNosotros && <WallNotice who={who} onGo={onNosotros} />}{who === 'j' ? <HoyJuanda /> : <HoySaimar />}</>
+}
+
+function BalanceKpi() {
+  const txs = useList<Tx>('tx').filter(t => t.by === 'j')
+  const s = monthSummary(txs, today().slice(0, 7))
+  return <Kpi label="Balance mes" value={money(s.net)} foot={`+${money(s.inc)} · −${money(s.exp).replace('$', '$')}`} />
 }
 
 function WallNotice({ who, onGo }: { who: Person; onGo: () => void }) {
@@ -91,7 +99,7 @@ function HoyJuanda() {
       <div className="grid2" style={{ marginTop: 14 }}>
         <Kpi label="Hábitos" value={`${me.done}/${me.total}`} foot={`${me.pts} de ${me.max} pts · racha ${me.streak}`} gauge={me.pct} />
         <Kpi label="Agenda" value={String(ag.occs.length)} foot={nextEv ? `${nextEv.time} ${nextEv.title}` : 'eventos hoy'} />
-        <Kpi label="Balance mes" value="$0" foot="finanzas · Parte 6" />
+        <BalanceKpi />
         <Kpi label={`${p.s.name} hoy`} value={moodInfo(saiMood?.v)?.e ?? '—'} foot={`${sai.done}/${sai.total} hábitos · racha ${sai.streak}`} />
       </div>
       <h2 className="section-h">Alertas</h2>
