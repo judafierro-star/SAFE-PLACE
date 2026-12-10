@@ -17,6 +17,14 @@ import { Trofeos } from './screens/carrera/Trofeos'
 import { Habitos } from './screens/habits/Habitos'
 import { Agenda } from './screens/agenda/Agenda'
 
+const TABS: Tab[] = ['hoy', 'agenda', 'nosotros', 'vida', 'mas']
+let pendingGo = new URLSearchParams(location.search).get('go') as Tab | null
+if (pendingGo) history.replaceState(null, '', location.pathname)
+function initialGo(): Tab | undefined {
+  const g = pendingGo; pendingGo = null
+  return g && TABS.includes(g) ? g : undefined
+}
+
 const THEME = { j: 't-pitwall', s: 't-girasol', m: 't-maestro' } as const
 
 function useDark(pref: 'auto' | 'claro' | 'oscuro') {
@@ -43,7 +51,13 @@ export default function App() {
     document.title = settings.appTitle
   }, [who, dark, settings.appTitle])
   useEffect(() => { scrollTo(0, 0) }, [tab, page])
-  useEffect(() => { setTab('hoy'); setStack([]) }, [who])
+  useEffect(() => { if (who) { setTab(initialGo() ?? 'hoy'); setStack([]) } }, [who])
+  // Enlaces profundos (?go=agenda) desde notificaciones y atajos de Siri
+  useEffect(() => {
+    const f = (e: MessageEvent) => { if (TABS.includes(e.data?.go)) { setStack([]); setTab(e.data.go) } }
+    navigator.serviceWorker?.addEventListener('message', f)
+    return () => navigator.serviceWorker?.removeEventListener('message', f)
+  }, [])
 
   if (!who) return <div className="app"><Chooser /><ToastHost /></div>
   if (who === 'm') return <div className="app"><Maestro /><ToastHost /></div>

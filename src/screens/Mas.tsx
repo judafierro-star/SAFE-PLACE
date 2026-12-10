@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, useSettings } from '../data/settings'
 import type { Person, Settings } from '../data/types'
 import { Avatar, Section, Sheet, toast } from '../ui/kit'
 import { CuentaSection } from './Cuenta'
+import { NotificacionesSection } from './Notificaciones'
 import { useNav } from '../ui/nav'
 
 const APP: Settings['appearance'][Person][] = ['auto', 'claro', 'oscuro']
@@ -56,6 +57,7 @@ export function Mas({ who }: { who: Person }) {
       </Section>
 
       <CuentaSection />
+      <NotificacionesSection who={who} />
 
       <Section title="Seguridad" footer="La clave protege este dispositivo. Al conectar Firebase se suma Iniciar sesión con Apple y Face ID.">
         <div className="group">

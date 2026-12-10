@@ -1,0 +1,21 @@
+name: Push notifications
+on:
+  schedule:
+    # Cada 20 minutos de 6:00 a 23:59 en Colombia (UTC-5)
+    - cron: '*/20 11-23,0-4 * * *'
+  workflow_dispatch:
+concurrency: { group: notify, cancel-in-progress: false }
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: America/Bogota
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx --import ./scripts/shim.mjs scripts/notify.ts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

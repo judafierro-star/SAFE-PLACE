@@ -11,6 +11,7 @@ export function CuentaSection() {
   const copy = () => { navigator.clipboard?.writeText(u!.uid); toast('UID copiado') }
   return (
     <Section title="Cuenta en la nube" footer={u ? 'Tus datos se sincronizan con el otro teléfono. Lo privado solo lo ves tú.' : 'Entra una vez con Google para sincronizar los dos teléfonos.'}>
+      <div className="group">
       {u === undefined ? <div className="row"><span className="grow det">Cargando…</span></div>
       : u ? <>
           <div className="row"><span className="grow">{u.displayName ?? 'Cuenta de Google'}<span className="sub">{u.email}</span></span></div>
@@ -19,6 +20,7 @@ export function CuentaSection() {
           <button className="row" onClick={() => googleSignOut()}><span className="grow" style={{ color: 'var(--red)' }}>Cerrar sesión de Google</span></button>
         </>
       : <button className="row" onClick={() => googleSignIn().catch(e => toast('No se pudo: ' + (e.code ?? e.message)))}><span className="grow" style={{ color: 'var(--accent)' }}>Continuar con Google</span></button>}
+      </div>
     </Section>
   )
 }
