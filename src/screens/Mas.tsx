@@ -75,7 +75,7 @@ export function Mas({ who }: { who: Person }) {
       <Section>
         <div className="group"><button className="row" onClick={signOut}><span className="grow" style={{ color: 'var(--red)', textAlign: 'center' }}>Cambiar de perfil</span></button></div>
       </Section>
-      <p className="section-f" style={{ textAlign: 'center', marginTop: 20 }}>{settings.appTitle} · versión 0.1</p>
+      <p className="section-f" style={{ textAlign: 'center', marginTop: 20 }}>{settings.appTitle} · versión {__BUILD__}</p>
 
       {pinSheet && <PinSheet who={who} onClose={() => setPinSheet(false)} />}
     </>
