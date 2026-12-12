@@ -11,6 +11,8 @@
 | 6 Mi vida: finanzas privadas (cuentas, movimientos, presupuesto, deudas, ahorros; logic/finance.ts), Universidad, Fe, Taller, Salud, Proyectos, Amigos, Trabajo, Iglesia, Paddock (F1 via Jolpica API), Revisión; generic ListModule; "Seguir a" the other (read-only, shared only) | done |
 | 8 Push: FCM token per device (src/firebase/push.ts, items col "devices"), custom SW src/sw.ts (injectManifest), scheduler scripts/notify.ts + .github/workflows/notify.yml every 20 min, pure rules in src/logic/notify.ts, deep links ?go= | done |
 
+| Logo: pixel-art heart (public/logo.svg, 32x32 grid, crispEdges); icons regenerated from it; proposals in docs/logo-variants (pixel, neon) | done |
+
 ## Next (agreed order)
 1. Migrate data from the old artifact "UN MUNDO COMPARTIDO" (claude.ai artifact 0a2b265d-92d5-47e5-af2b-9da86bb31465): read how it stores data, add an "Exportar a Safe Place" button there, write an importer here that maps to the new collections with the right visibility.
 2. Universidad private by default (decision 7) + weekly automatic Firestore backup via GitHub Actions.
