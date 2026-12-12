@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useProfiles } from '../../auth/session'
-import { add, remove, update, useList } from '../../data/store'
+import { add, remove, setDoc, update, useDoc, useList } from '../../data/store'
 import type { Base, Person } from '../../data/types'
 import { addDays, fmt, parse, today } from '../../logic/dates'
 import { dayStatus, useChecks, useHabits } from '../../logic/habits'
+import { goodDaysTogether, missingText, treeInfo, TREE_NAMES, type TreeDoc } from '../../logic/tree'
 import { shrinkImage, usePosts, type Post } from '../../logic/posts'
 import { Section, toast } from '../../ui/kit'
 import { FormSheet, type Field } from './Form'
@@ -253,31 +254,69 @@ export function Ruleta({ who }: P) {
   )
 }
 
-/* ---------------- Jardín ---------------- */
+/* ---------------- Nuestro árbol ---------------- */
 interface Water extends Base { date: string }
+function TreeSvg({ n }: { n: number }) {
+  const g = '#4FA25B', gd = '#2F7D3E', tr = '#8A5A2B'
+  const ground = <ellipse cx="30" cy="64" rx="22" ry="5" fill="#8A5A2B" opacity=".85" />
+  if (n === 0) return <svg viewBox="0 0 60 70" aria-hidden="true">{ground}<circle cx="30" cy="61" r="2.6" fill="#5A3A1B" /></svg>
+  const th = [0, 8, 16, 24, 30, 34, 36, 38][n], w = [0, 1.6, 2.2, 3.2, 4.6, 5.6, 6, 6.4][n], top = 62 - th
+  if (n <= 2) return (
+    <svg viewBox="0 0 60 70" aria-hidden="true">{ground}
+      <path d={`M30 62V${top}`} stroke={g} strokeWidth={w} strokeLinecap="round" />
+      <path d={`M30 ${top + 4}Q19 ${top - 2} 15 ${top - 6}Q27 ${top - 6} 30 ${top + 4}z`} fill={g} />
+      {n >= 2 && <path d={`M30 ${top + 7}Q41 ${top + 1} 45 ${top - 3}Q33 ${top - 3} 30 ${top + 7}z`} fill={g} />}
+    </svg>)
+  const R = [0, 0, 0, 9, 13, 17, 19, 20][n], cy = top - 2
+  const flowers: [number, number][] = [[-.5, -.2], [.4, -.5], [.1, .35], [-.15, -.65], [.62, .2]]
+  const fruits: [number, number][] = [[-.55, 0], [.45, -.35], [.15, .45], [-.1, -.6], [.62, .25], [-.5, .5]]
+  return (
+    <svg viewBox="0 0 60 70" aria-hidden="true">{ground}
+      <path d={`M30 62V${top}`} stroke={tr} strokeWidth={w} strokeLinecap="round" />
+      {n >= 5 && <path d={`M30 ${top + 10}Q20 ${top + 4} 15 ${top}M30 ${top + 12}Q40 ${top + 6} 45 ${top + 2}`} stroke={tr} strokeWidth="2.6" fill="none" strokeLinecap="round" />}
+      <g fill={g}><circle cx="30" cy={cy} r={R} /><circle cx={30 - R * .7} cy={cy + R * .35} r={R * .7} /><circle cx={30 + R * .7} cy={cy + R * .35} r={R * .7} /></g>
+      <circle cx={30 + R * .2} cy={cy + R * .2} r={R * .45} fill={gd} opacity=".35" />
+      {n === 6 && flowers.map(([x, y], i) => <g key={i} transform={`translate(${30 + x * R} ${cy + y * R})`}><circle r="2.1" fill="#F9B4C6" /><circle r=".9" fill="#F6C026" /></g>)}
+      {n === 7 && fruits.map(([x, y], i) => <circle key={i} cx={30 + x * R} cy={cy + y * R} r="2.3" fill={i % 2 ? '#F6C026' : '#D9322E'} stroke="#3A2A40" strokeWidth=".6" />)}
+    </svg>)
+}
+
 export function Jardin({ who }: P) {
   const water = useList<Water>('water'), posts = usePosts(), habits = useHabits(), checks = useChecks(), names = useProfiles()
+  const tree = useDoc<TreeDoc>('tree', {})
   const t = today()
-  const days = Array.from({ length: 28 }, (_, k) => addDays(t, k - 27))
   const postDays = useMemo(() => new Set(posts.map(p => `${dayOf(p.ts)}_${p.by}`)), [posts])
   const watered = new Set(water.map(w => `${w.date}_${w.by}`))
   const care = (d: string, p: Person) => watered.has(`${d}_${p}`) || postDays.has(`${d}_${p}`)
-  const score = (d: string) => (care(d, 'j') ? 1 : 0) + (care(d, 's') ? 1 : 0) + (dayStatus(habits, checks, 'j', d) === 'bueno' && dayStatus(habits, checks, 's', d) === 'bueno' ? 1 : 0)
-  const PLANT = ['', '🌱', '🌿', '🌻']
-  const flowers = days.filter(d => score(d) >= 3).length
-  let racha = 0; for (let d = score(t) ? t : addDays(t, -1); score(d) >= 2; d = addDays(d, -1)) racha++
+  const good = (d: string) => dayStatus(habits, checks, 'j', d) === 'bueno' && dayStatus(habits, checks, 's', d) === 'bueno'
+  const anyDone = (d: string, p: Person) => Object.values(checks[`${d}_${p}`] ?? {}).some(v => v > 0)
+  const n = tree.planted ? goodDaysTogether(tree.planted, t, good, d => anyDone(d, 'j') && anyDone(d, 's')) : 0
+  const info = treeInfo(n)
   const mine = watered.has(`${t}_${who}`), other = who === 'j' ? 's' : 'j'
+  if (!tree.planted) return (
+    <div className="card tree-hero">
+      <div className="tree-pic"><TreeSvg n={0} /></div>
+      <div className="grow">
+        <b>🌳 Nuestro árbol</b>
+        <p className="sub" style={{ margin: '4px 0 10px' }}>Una semilla para los dos que tarda un año en ser árbol. Crece con cada día bueno de los dos juntos.</p>
+        <button className="btn filled" onClick={() => { setDoc<TreeDoc>('tree', { planted: t }); toast('Plantaron su árbol 🌱') }}>Plantar nuestro árbol</button>
+      </div>
+    </div>
+  )
   return (
     <>
-      <p className="subtitle">El jardín crece cuando los dos lo cuidan: regarlo o escribir en el muro cuenta, y si los dos tienen un día bueno de hábitos, florece.</p>
-      <div className="card garden">
-        {days.map(d => <span key={d} className={'plot' + (d === t ? ' now' : '')} title={fmt(d, { day: 'numeric', month: 'short' })}>{PLANT[score(d)]}</span>)}
+      <div className="card tree-hero">
+        <div className="tree-pic"><TreeSvg n={info.stage} /></div>
+        <div className="grow">
+          <b>{info.name}</b>
+          <span className="sub" style={{ display: 'block' }}>{n} {n === 1 ? 'día bueno juntos' : 'días buenos juntos'} · desde {fmt(tree.planted, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          <div className="tree-bar" role="img" aria-label={`Progreso hacia la siguiente etapa: ${info.pct}%`}><i style={{ width: `${info.pct}%` }} /></div>
+          <span className="sub">{missingText(info)}</span>
+        </div>
       </div>
-      <div className="grid2 gkpi" style={{ marginTop: 12 }}>
-        <div className="card"><span className="kpi-l">Flores (28 días)</span><b className="num" style={{ fontSize: 28 }}>{flowers} 🌻</b></div>
-        <div className="card"><span className="kpi-l">Racha cuidándolo</span><b className="num" style={{ fontSize: 28 }}>{racha} 💧</b></div>
-      </div>
-      <button className="btn filled block" style={{ marginTop: 14 }} disabled={mine} onClick={() => { add<Water>('water', { date: t }, who, 'juntos'); toast('Regaste el jardín 💧') }}>{mine ? 'Ya regaste hoy ✓' : '💧 Regar hoy'}</button>
+      <div className="tree-stages">{TREE_NAMES.map((nm, i) => <span key={nm} className={i <= info.stage ? 'on' : ''}>{i + 1}. {nm}</span>)}</div>
+      <p className="subtitle" style={{ marginTop: 14 }}>Cuenta un día cuando los dos tienen un día bueno de hábitos (hoy cuenta si los dos ya hicieron algo).</p>
+      <button className="btn filled block" style={{ marginTop: 6 }} disabled={mine} onClick={() => { add<Water>('water', { date: t }, who, 'juntos'); toast('Regaste el árbol 💧') }}>{mine ? 'Ya regaste hoy ✓' : '💧 Regar hoy'}</button>
       <p className="section-f" style={{ textAlign: 'center' }}>{care(t, other) ? `${names[other].name} ya lo cuidó hoy` : `${names[other].name} aún no lo cuida hoy`}</p>
     </>
   )

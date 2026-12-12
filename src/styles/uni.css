@@ -1,0 +1,23 @@
+.pomo{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.pomo-tabs{width:100%}
+.pomo-label{display:block;font-size:13px;color:var(--label2,inherit);text-transform:uppercase;letter-spacing:.06em}
+.pomo-clock{font-size:56px;line-height:1.05;color:var(--accent)}
+.pomo.compact .pomo-clock{font-size:36px}
+.pomo[data-phase=short] .pomo-clock,.pomo[data-phase=long] .pomo-clock{color:var(--green)}
+.pomo-bar{width:100%;height:6px;border-radius:3px;background:var(--fill);overflow:hidden}
+.pomo-bar i{display:block;height:100%;background:var(--accent);transition:width .5s linear}
+.pomo-actions{display:flex;gap:10px}
+.uni-alert{border-radius:14px;padding:14px 16px;font-weight:700;font-size:18px;margin-bottom:12px;background:var(--bg2);box-shadow:var(--shadow)}
+.uni-alert .sub{display:block;font-weight:400;font-size:13px}
+.uni-alert.hoy{background:var(--red);color:#fff}
+.uni-alert.mañana{background:#F5B700;color:#1c1c1e}
+.uni-alert.pronto{border-left:5px solid var(--accent)}
+.uni-alert.libre{border-left:5px solid var(--green)}
+.uni-dot{width:10px;height:10px;border-radius:5px;flex:none;display:inline-block}
+.uni-done{text-decoration:line-through;opacity:.55}
+.uni-study{padding:14px}
+.uni-phrase{font-weight:600;margin:8px 0}
+.uni-confetti{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.uni-confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:uni-fall 1.6s ease-in forwards}
+@keyframes uni-fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.uni-confetti{display:none}}

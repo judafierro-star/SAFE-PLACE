@@ -15,6 +15,9 @@ import { dayOccs, useEvents, warnings, type Ev } from '../logic/agenda'
 import { useSettings } from '../data/settings'
 import { OccList } from './agenda/Agenda'
 import { EventSheet } from './agenda/EventSheet'
+import { Parrilla } from '../ui/alma/Parrilla'
+import { Pregunta } from '../ui/alma/Pregunta'
+import { Board, EmptyCow, Note, PetRow, Sky, saludoDe } from '../ui/alma/Saimar'
 
 /** Eventos de hoy y avisos próximos de `who`. */
 function useAgendaToday(who: Person) {
@@ -96,6 +99,7 @@ function HoyJuanda() {
       <p className="kpi-l">{fmtDate()}</p>
       <h1 className="large-title">Pit Wall</h1>
       {full && <div className="card flag" role="status"><span className="checkflag" /> <b>Bandera a cuadros</b><span className="sub">Todos los hábitos de hoy cumplidos</span></div>}
+      <Parrilla done={me.done} total={me.total} />
       <div className="grid2" style={{ marginTop: 14 }}>
         <Kpi label="Hábitos" value={`${me.done}/${me.total}`} foot={`${me.pts} de ${me.max} pts · racha ${me.streak}`} gauge={me.pct} />
         <Kpi label="Agenda" value={String(ag.occs.length)} foot={nextEv ? `${nextEv.time} ${nextEv.title}` : 'eventos hoy'} />
@@ -109,6 +113,9 @@ function HoyJuanda() {
       </div>
       <h2 className="section-h">Hábitos de hoy</h2>
       <HabitList who="j" />
+      {/* POMODORO */}
+      <h2 className="section-h">Pregunta del día</h2>
+      <Pregunta who="j" />
       <h2 className="section-h">Agenda de hoy</h2>
       <AgendaToday who="j" />
       <h2 className="section-h">Carrera</h2>
@@ -146,23 +153,29 @@ export function Tach({ v, size = 40 }: { v: number; size?: number }) {
   )
 }
 
-/* ================= Saimar · Girasol ================= */
+/* ================= Saimar · Girasol (tablero de corcho) ================= */
 function HoySaimar() {
-  const h = new Date().getHours()
-  const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const now = new Date()
+  const g = saludoDe(now, today())
   const me = useDay('s', 's')
   const m = moodOf(useMoods(), 's')
   const [mood, setMood] = useState(false)
+  const { occs } = useAgendaToday('s')
   const full = me.total > 0 && me.done === me.total
   return (
     <>
       <p className="subtitle" style={{ margin: 0 }}>{fmtDate()}</p>
-      <h1 className="large-title hand">{saludo}, Sai {h < 19 ? '🌻' : '🌙'}</h1>
-      <div className="cork" style={{ marginTop: 14 }}>
-        <div className="pin-note">
+      <Board>
+        <Note i={0} washi className="al-greet">
+          <Sky done={me.done} total={me.total} now={now} />
+          <h1 className="hand">{g.t}, Sai {g.e}</h1>
+          <span className="sub">{g.s}</span>
+        </Note>
+        <Note i={1}><PetRow /></Note>
+        <Note i={0}>
           <span className="hand" style={{ fontSize: 24 }}>“Yo estoy contigo y te guardaré por dondequiera que vayas”</span>
           <span className="sub">Génesis 28:15</span>
-        </div>
+        </Note>
         <div className="grid2">
           <button className="pin-note" style={{ rotate: '-2deg', textAlign: 'left' }} onClick={() => setMood(true)}>
             <b>¿Cómo estás?</b><span style={{ fontSize: 34 }}>{moodInfo(m?.v)?.e ?? '🤍'}</span><span className="sub">{m ? moodInfo(m.v)!.label : 'Toca para contarme'}</span>
@@ -172,15 +185,22 @@ function HoySaimar() {
             <span className="sub">{full ? '¡Día completo! 🌻' : `racha ${me.streak} ${me.streak === 1 ? 'día' : 'días'}`}</span>
           </div>
         </div>
-      </div>
-      <h2 className="section-h">Mis hábitos</h2>
-      <HabitList who="s" />
-      <h2 className="section-h">Hoy en mi agenda</h2>
-      <AgendaToday who="s" />
-      <h2 className="section-h">La carrera</h2>
-      <GPMini who="s" />
-      <h2 className="section-h">Juanda hoy</h2>
-      <div className="group"><MoodChip p="j" viewer="s" /></div>
+        <Note i={1} paper washi>
+          <h2 className="section-h">Mis hábitos</h2>
+          {me.total === 0 ? <EmptyCow>Hoy no tienes hábitos. ¡Día libre, mi niña!</EmptyCow> : <HabitList who="s" />}
+        </Note>
+        {/* POMODORO */}
+        <Note i={0} paper>
+          <h2 className="section-h">Hoy en mi agenda</h2>
+          {occs.length === 0 ? <EmptyCow>Nada en la agenda hoy. Muuucha calma.</EmptyCow> : <AgendaToday who="s" />}
+        </Note>
+        <Pregunta who="s" />
+        <GPMini who="s" />
+        <Note i={1} paper>
+          <h2 className="section-h">Juanda hoy</h2>
+          <div className="group"><MoodChip p="j" viewer="s" /></div>
+        </Note>
+      </Board>
       {mood && <MoodSheet who="s" onClose={() => setMood(false)} />}
     </>
   )

@@ -4,6 +4,8 @@ import type { Person } from '../../data/types'
 import { fmt, today } from '../../logic/dates'
 import { ACC_TYPES, CAT_IC, GASTO_CATS, INGRESO_CATS, balance, money, monthSummary, paid, type Account, type Budget, type Debt, type Saving, type Tx } from '../../logic/finance'
 import { Section, toast } from '../../ui/kit'
+import { PigBank } from '../../ui/PigBank'
+import { celebrateGoalOnce, markGoalSeen } from '../../ui/celebrate'
 import { FormSheet, type Field } from '../juntos/Form'
 
 type View = 'resumen' | 'movs' | 'presupuesto' | 'deudas' | 'ahorros'
@@ -176,7 +178,12 @@ function PayList({ col, items, who, kindLabel, newTitle, fields, payLabel, rende
       onClose={() => setEd(null)} onDelete={ed !== 'new' ? () => remove(col, ed.id) : undefined}
       onSave={v => { const d: any = { ...v, total: v.total != null ? num(v.total) : undefined, target: v.target != null ? num(v.target) : undefined, due: v.due || undefined }; ed === 'new' ? add(col, { ...d, [key]: {} }, who, 'privado') : update(col, ed.id, d) }} />}
     {pay && <FormSheet title={payLabel} saveLabel="Guardar" fields={[{ k: 'n', label: 'Valor', type: 'number', req: true }, { k: 'date', label: 'Fecha', type: 'date', req: true }]} initial={{ date: today() }} onClose={() => setPay(null)}
-      onSave={v => { update(col, pay.id, { [key]: { [Date.now().toString(36)]: { n: num(v.n), date: v.date } } } as any); toast('Registrado') }} />}
+      onSave={v => {
+        const amt = num(v.n), before = paid(pay), target = (pay as Saving).target
+        update(col, pay.id, { [key]: { [Date.now().toString(36)]: { n: amt, date: v.date } } } as any)
+        if (col === 'savings' && target > 0 && before < target && before + amt >= target) celebrateGoalOnce(pay.id)
+        else toast('Registrado')
+      }} />}
   </>
 }
 
@@ -187,7 +194,10 @@ function Deudas({ who, debts }: { who: Person; debts: Debt[] }) {
 }
 
 function Ahorros({ who, savings }: { who: Person; savings: Saving[] }) {
-  return <PayList col="savings" items={savings} who={who} kindLabel="Nueva meta de ahorro" newTitle="Meta de ahorro" payLabel="Ahorrar"
+  // Metas ya completas antes de este cambio no deben celebrarse después.
+  savings.forEach(s => { if (s.target > 0 && paid(s) >= s.target) markGoalSeen(s.id) })
+  const pct = savings.length ? savings.reduce((a, s) => a + Math.min(1, paid(s) / (s.target || 1)), 0) / savings.length * 100 : 0
+  return <><div className="card pig-card"><PigBank pct={pct} /><div className="grow"><b>{Math.round(pct)}%</b><span className="sub" style={{ display: 'block' }}>{savings.length ? 'de todas sus metas de ahorro' : 'Crea una meta y llena la alcancía'}</span></div></div><PayList col="savings" items={savings} who={who} kindLabel="Nueva meta de ahorro" newTitle="Meta de ahorro" payLabel="Ahorrar"
     fields={[{ k: 'name', label: 'Para qué', type: 'text', req: true, ph: 'Fondo de emergencia' }, { k: 'target', label: 'Meta', type: 'number', req: true }, { k: 'due', label: 'Para cuándo', type: 'date' }]}
-    render={(s: Saving) => { const p = paid(s); return { title: `🐷 ${s.name}`, sub: `${money(p)} de ${money(s.target)} · ${Math.round(p / (s.target || 1) * 100)}%${s.due ? ' · para ' + fmt(s.due, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}`, total: s.target, done: p, color: 'var(--green)' } }} />
+    render={(s: Saving) => { const p = paid(s); return { title: `🐷 ${s.name}`, sub: `${money(p)} de ${money(s.target)} · ${Math.round(p / (s.target || 1) * 100)}%${s.due ? ' · para ' + fmt(s.due, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}`, total: s.target, done: p, color: 'var(--green)' } }} /></>
 }

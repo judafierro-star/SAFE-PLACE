@@ -11,7 +11,7 @@ export const MODULES = [
   { id: 'frases', name: 'Frases', icon: '💬', color: '#2563EB', C: Frases, desc: 'Lo que nos decimos' },
   { id: 'capsulas', name: 'Cápsulas', icon: '⏳', color: '#7B5CD6', C: Capsulas, desc: 'Cartas al futuro' },
   { id: 'ruleta', name: 'Ruleta', icon: '🎡', color: '#E10600', C: Ruleta, desc: 'Que decida la suerte' },
-  { id: 'jardin', name: 'Jardín', icon: '🌻', color: '#16A34A', C: Jardin, desc: 'Crece si lo cuidan' },
+  { id: 'jardin', name: 'Nuestro árbol', icon: '🌳', color: '#16A34A', C: Jardin, desc: 'Crece con días buenos' },
   { id: 'manada', name: 'Manada', icon: '🐾', color: '#F97316', C: Manada, desc: 'Nuestra gente' },
   { id: 'stickers', name: 'Stickers', icon: '🎨', color: '#14B8A6', C: Stickers, desc: 'Para el muro' },
 ] as const

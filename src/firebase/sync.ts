@@ -14,8 +14,8 @@ export const UIDS: Record<string, Person> = {
   ifIxg50o4aMvbx2t22sFUEW0cVT2: 'j',
   '9qMWj6I6iIU2mjA23A9OsdzqiYd2': 's',
 }
-export const SYNC_DOCS = ['profiles', 'settings', 'checks', 'moods', 'penalties', 'countdown']
-export const COLS = ['habits', 'events', 'posts', 'goals', 'moodnotes', 'library', 'outings', 'songs', 'quotes', 'capsules', 'wheels', 'water', 'people', 'stickers', 'moments', 'accounts', 'tx', 'budgets', 'debts', 'savings', 'courses', 'grades', 'prayers', 'devos', 'crafts', 'health', 'projects', 'friends', 'tasks', 'matches', 'reviews', 'devices']
+export const SYNC_DOCS = ['profiles', 'settings', 'checks', 'moods', 'penalties', 'countdown', 'tree']
+export const COLS = ['habits', 'events', 'posts', 'goals', 'moodnotes', 'library', 'outings', 'songs', 'quotes', 'capsules', 'wheels', 'water', 'people', 'stickers', 'moments', 'accounts', 'tx', 'budgets', 'debts', 'savings', 'courses', 'grades', 'unitasks', 'prayers', 'devos', 'crafts', 'pins', 'materials', 'palettes', 'health', 'projects', 'friends', 'tasks', 'matches', 'reviews', 'devices']
 
 let db: Firestore | null = null
 let stops: (() => void)[] = []

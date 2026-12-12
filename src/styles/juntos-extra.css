@@ -1,0 +1,16 @@
+/* Nuestro árbol */
+.tree-hero{display:flex;gap:14px;align-items:center}
+.tree-pic{width:96px;flex:none}
+.tree-pic svg{width:100%;height:auto;display:block}
+.tree-bar{height:10px;border-radius:99px;background:var(--fill,rgba(120,120,128,.2));overflow:hidden;margin:8px 0 6px}
+.tree-bar i{display:block;height:100%;background:var(--green,#34C759);border-radius:99px;transition:width .5s}
+.tree-stages{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tree-stages span{font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(120,120,128,.15)}
+.tree-stages span.on{background:var(--green,#34C759);color:#fff}
+/* Alcancía */
+.pig-card{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+/* Confeti */
+.confetti-box{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9999}
+.confetti-box i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:confall linear forwards}
+@keyframes confall{to{transform:translate(var(--dx),110vh) rotate(720deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.confetti-box{display:none}}

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { add, remove, update, useList } from '../../data/store'
 import type { Base, Person } from '../../data/types'
-import { addDays, fmt, mondayOf, parse, today } from '../../logic/dates'
+import { DAY_NAMES, addDays, fmt, mondayOf, parse, today } from '../../logic/dates'
+import { PASS, TASK_ICON, TASK_KINDS, alertFor, cheer, classesOn, courseStats as uniStats, daysBetween, needText, nextTask, pending as pendingTasks, semesterAvg, slotText, studyPhrase, studyProgress, type Slot, type TaskKind } from '../../logic/uni'
 import { occursOn, type Ev } from '../../logic/agenda'
 import { dayScore, gp, useChecks, useHabits } from '../../logic/habits'
 import { monthSummary, money, type Tx } from '../../logic/finance'
 import { Section, toast } from '../../ui/kit'
+import { Pomodoro } from '../../ui/Pomodoro'
 import { FormSheet } from '../juntos/Form'
 import { ListModule, type ListCfg } from './ListModule'
 
@@ -15,69 +17,185 @@ const daysSince = (d: string) => Math.round((parse(today()).getTime() - parse(d)
 const num = (s: unknown) => Number(String(s ?? '').replace(',', '.').replace(/[^\d.]/g, '')) || 0
 
 /* ---------------- Universidad ---------------- */
-interface Course extends Base { name: string; credits: number; prof: string; sched: string }
+interface Course extends Base { name: string; credits: number; prof: string; sched: string; color?: string; campus?: string; slots?: Slot[] }
 interface Grade extends Base { course: string; name: string; weight: number; grade?: number }
-const PASS = 3
+interface Topic { id: string; text: string; done?: boolean }
+interface UniTask extends Base { title: string; kind: TaskKind; date: string; time?: string; course?: string; grade?: number; done?: boolean; topics?: Topic[] }
+const COLORS: Record<string, string> = { Azul: '#2563EB', Verde: '#16A34A', Rosa: '#EC4899', Morado: '#7B5CD6', Naranja: '#F97316', Turquesa: '#14B8A6', Rojo: '#DC2626', Gris: '#475569' }
+const COLOR_NAMES = Object.keys(COLORS)
+const colorName = (hex?: string) => COLOR_NAMES.find(n => COLORS[n] === hex) ?? COLOR_NAMES[0]
+const normTime = (s: unknown) => { const m = String(s ?? '').trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?$/); return m ? `${String(Math.min(23, +m[1])).padStart(2, '0')}:${m[2] ?? '00'}` : '' }
 
-export function courseStats(gs: Grade[]) {
-  const graded = gs.filter(g => g.grade != null && !isNaN(g.grade))
-  const w = graded.reduce((s, g) => s + g.weight, 0)
-  const acc = graded.reduce((s, g) => s + g.grade! * g.weight, 0)
-  const left = Math.max(0, 100 - gs.reduce((s, g) => s + g.weight, 0)) + gs.filter(g => g.grade == null).reduce((s, g) => s + g.weight, 0)
-  const avg = w ? acc / w : null
-  const need = left > 0 ? (PASS * 100 - acc) / left : null   // nota que falta en lo que queda para pasar con 3.0
-  return { avg, acum: acc / 100, w, left, need }
+export function courseStats(gs: Grade[]) { return uniStats(gs) }
+
+function confetti() {
+  if (typeof document === 'undefined') return
+  const box = document.createElement('div'); box.className = 'uni-confetti'
+  const cols = ['#FF2D55', '#F5B700', '#16A34A', '#2563EB', '#7B5CD6', '#EC4899']
+  for (let i = 0; i < 36; i++) {
+    const p = document.createElement('i')
+    p.style.left = Math.random() * 100 + '%'; p.style.background = cols[i % cols.length]
+    p.style.animationDelay = Math.random() * 0.4 + 's'; p.style.transform = `rotate(${Math.random() * 360}deg)`
+    box.appendChild(p)
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2400)
 }
 
+type UTab = 'hoy' | 'sem' | 'pend' | 'notas' | 'estudio'
 export function Universidad({ who, owner }: M) {
   const ro = who !== owner
   const courses = useList<Course>('courses').filter(c => c.by === owner && (!ro || c.vis !== 'privado'))
-  const grades = useList<Grade>('grades').filter(g => g.by === owner)
+  const grades = useList<Grade>('grades').filter(g => g.by === owner && (!ro || g.vis !== 'privado'))
+  const tasks = useList<UniTask>('unitasks').filter(x => x.by === owner && (!ro || x.vis !== 'privado'))
   const events = useList<Ev>('events').filter(e => e.by === owner && e.kind === 'u' && (!ro || e.vis !== 'privado'))
+  const [tab, setTab] = useState<UTab>('hoy')
   const [ed, setEd] = useState<Course | 'new' | null>(null)
   const [gEd, setGEd] = useState<{ c: Course; g?: Grade } | null>(null)
+  const [sEd, setSEd] = useState<{ c: Course; i?: number } | null>(null)
+  const [tEd, setTEd] = useState<UniTask | 'new' | null>(null)
+  const [studyId, setStudyId] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const t = today()
+  const cname = (id?: string) => courses.find(c => c.id === id)?.name ?? ''
+
   const upcoming: { e: Ev; d: string }[] = []
   for (let k = 0; k <= 21; k++) { const d = addDays(t, k); events.forEach(e => occursOn(e, d) && upcoming.push({ e, d })) }
-  const stats = courses.map(c => ({ c, s: courseStats(grades.filter(g => g.course === c.id)) }))
-  const withAvg = stats.filter(x => x.s.avg != null)
-  const credits = withAvg.reduce((s, x) => s + (x.c.credits || 1), 0)
-  const sem = credits ? withAvg.reduce((s, x) => s + x.s.avg! * (x.c.credits || 1), 0) / credits : null
+  const agendaAsTasks = upcoming.map(({ e, d }) => ({ kind: (/^parcial/i.test(e.title) ? 'parcial' : /^tarea/i.test(e.title) ? 'tarea' : 'otro') as TaskKind, date: d, time: e.time }))
+  const alert = alertFor([...tasks, ...agendaAsTasks], t)
+
+  const stats = courses.map(c => ({ c, s: uniStats(grades.filter(g => g.course === c.id)) }))
+  const sem = semesterAvg(stats.map(x => ({ avg: x.s.avg, credits: x.c.credits })))
   const color = (n: number | null) => n == null ? 'var(--label3)' : n >= 4 ? 'var(--green)' : n >= PASS ? '#F5B700' : 'var(--red)'
+  const pend = pendingTasks(tasks)
+  const study = tasks.find(x => x.id === studyId) ?? nextTask(tasks, t)
+
+  const toggleDone = (x: UniTask) => {
+    update<UniTask>('unitasks', x.id, { done: !x.done })
+    if (!x.done) { toast(cheer()); confetti() }
+  }
+  const setTopics = (x: UniTask, topics: Topic[]) => update<UniTask>('unitasks', x.id, { topics })
+
+  const ClassRow = ({ c, slot }: { c: Course; slot: Slot }) => <div className="row">
+    <span className="uni-dot" style={{ background: c.color ?? 'var(--accent)' }} />
+    <span className="grow">{c.name}<span className="sub">{slotText(slot)}{c.campus ? ' · ' + c.campus : ''}{c.prof ? ' · ' + c.prof : ''}</span></span>
+  </div>
+  const TaskRow = ({ x }: { x: UniTask }) => {
+    const n = daysBetween(t, x.date)
+    return <div className="row">
+      <button aria-label={x.done ? 'Marcar pendiente' : 'Marcar hecho'} disabled={ro} onClick={() => toggleDone(x)} style={{ fontSize: 20 }}>{x.done ? '✅' : '⬜'}</button>
+      <button className="grow" style={{ textAlign: 'left' }} disabled={ro} onClick={() => setTEd(x)}>
+        <span className={x.done ? 'uni-done' : ''}>{TASK_ICON[x.kind]} {x.title}</span>
+        <span className="sub">{[x.kind, cname(x.course), n === 0 ? 'hoy' : n === 1 ? 'mañana' : n < 0 && !x.done ? `vencido hace ${-n} d` : short(x.date), x.time, x.grade != null ? `nota ${x.grade}` : ''].filter(Boolean).join(' · ')}</span>
+      </button>
+      {!ro && !x.done && <button className="chip" onClick={() => { setStudyId(x.id); setTab('estudio') }}>Estudiar</button>}
+    </div>
+  }
+
+  const today0 = classesOn(courses, t)
+  const todayTasks = tasks.filter(x => x.date === t)
+  const tabs: [UTab, string][] = [['hoy', 'Hoy'], ['sem', 'Semana'], ['pend', 'Pendientes'], ['notas', 'Notas'], ...(ro ? [] : [['estudio', 'Estudio'] as [UTab, string]])]
+  const monday = mondayOf(t)
 
   return <>
-    <div className="grid2">
-      <div className="card"><span className="kpi-l">Promedio del semestre</span><b className="num" style={{ fontSize: 30, color: color(sem) }}>{sem?.toFixed(2) ?? '—'}</b></div>
-      <div className="card"><span className="kpi-l">Entregas en 3 semanas</span><b className="num" style={{ fontSize: 30 }}>{upcoming.length}</b></div>
-    </div>
-    {upcoming.length > 0 && <Section title="Próximas entregas y parciales" footer="Salen de la Agenda (tipo U).">
-      <div className="group">{upcoming.slice(0, 6).map(({ e, d }) => <div key={e.id + d} className="row"><span>📌</span><span className="grow">{e.title}<span className="sub">{d === t ? 'Hoy' : fmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}{e.time ? ' · ' + e.time : ''}</span></span></div>)}</div>
-    </Section>}
-    <Section title="Materias" footer="Toca una materia para ver y poner notas. Se pasa con 3.0.">
-      <div className="group">
-        {stats.map(({ c, s }) => <div key={c.id}>
-          <button className="row" onClick={() => setOpen(open === c.id ? null : c.id)}>
-            <span className="grade-pill" style={{ background: color(s.avg) }}>{s.avg?.toFixed(1) ?? '—'}</span>
-            <span className="grow">{c.name}<span className="sub">{[c.credits ? `${c.credits} créditos` : '', c.prof, c.sched].filter(Boolean).join(' · ')}</span>
-              <span className="sub">{s.w}% evaluado{s.need != null && s.left > 0 ? ` · necesita ${Math.max(0, s.need).toFixed(1)} en el ${Math.round(s.left)}% que falta` : ''}{s.need != null && s.need > 5 ? ' ⚠️' : ''}</span></span>
-            <span className="chev">{open === c.id ? '⌄' : '›'}</span>
-          </button>
-          {open === c.id && <div className="subrows">
-            {grades.filter(g => g.course === c.id).map(g => <button key={g.id} className="row" disabled={ro} onClick={() => setGEd({ c, g })}><span className="grow">{g.name}<span className="sub">{g.weight}%</span></span><b className="num" style={{ color: color(g.grade ?? null) }}>{g.grade ?? 'pendiente'}</b></button>)}
-            {!ro && <button className="row" onClick={() => setGEd({ c })}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Nota o corte</span></button>}
-            {!ro && <button className="row" onClick={() => setEd(c)}><span className="grow det">Editar materia</span></button>}
-          </div>}
-        </div>)}
-        {!courses.length && <div className="row"><span className="grow det">{ro ? 'Nada compartido todavía' : 'Agrega las materias del semestre'}</span></div>}
-        {!ro && <button className="row" onClick={() => setEd('new')}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Materia</span></button>}
+    <div className={'uni-alert ' + alert.level} role="status">{alert.text}</div>
+    <div className="segmented scroll" style={{ marginBottom: 12 }}>{tabs.map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+
+    {tab === 'hoy' && <>
+      <Section title="Clases de hoy">
+        <div className="group">
+          {today0.map(({ c, slot }) => <ClassRow key={c.id + slot.start} c={c} slot={slot} />)}
+          {!today0.length && <div className="row"><span className="grow det">{courses.some(c => c.slots?.length) ? 'Hoy no tienes clases 🎉' : 'Agrega el horario de tus materias (en Notas → materia)'}</span></div>}
+        </div>
+      </Section>
+      {todayTasks.length > 0 && <Section title="Para hoy"><div className="group">{todayTasks.map(x => <TaskRow key={x.id} x={x} />)}</div></Section>}
+    </>}
+
+    {tab === 'sem' && <>{[0, 1, 2, 3, 4, 5, 6].map(i => {
+      const d = addDays(monday, i), cl = classesOn(courses, d)
+      return <Section key={d} title={DAY_NAMES[i] + (d === t ? ' · hoy' : '')}>
+        <div className="group">
+          {cl.map(({ c, slot }) => <ClassRow key={c.id + slot.start} c={c} slot={slot} />)}
+          {!cl.length && <div className="row"><span className="grow det">Sin clases</span></div>}
+        </div>
+      </Section>
+    })}</>}
+
+    {tab === 'pend' && <>
+      <Section title="Pendientes" footer={ro ? undefined : 'Lo nuevo es privado salvo que marques compartir.'}>
+        <div className="group">
+          {pend.map(x => <TaskRow key={x.id} x={x} />)}
+          {!pend.length && <div className="row"><span className="grow det">¡Al día! 💜</span></div>}
+          {!ro && <button className="row" onClick={() => setTEd('new')}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Pendiente</span></button>}
+        </div>
+      </Section>
+      {tasks.some(x => x.done) && <Section title="Hechos"><div className="group">{tasks.filter(x => x.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15).map(x => <TaskRow key={x.id} x={x} />)}</div></Section>}
+      {upcoming.length > 0 && <Section title="De la Agenda" footer="Eventos tipo U de la Agenda.">
+        <div className="group">{upcoming.slice(0, 6).map(({ e, d }) => <div key={e.id + d} className="row"><span>📌</span><span className="grow">{e.title}<span className="sub">{d === t ? 'Hoy' : fmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}{e.time ? ' · ' + e.time : ''}</span></span></div>)}</div>
+      </Section>}
+    </>}
+
+    {tab === 'notas' && <>
+      <div className="grid2" style={{ marginBottom: 12 }}>
+        <div className="card"><span className="kpi-l">Promedio del semestre</span><b className="num" style={{ fontSize: 30, color: color(sem) }}>{sem?.toFixed(2) ?? '—'}</b></div>
+        <div className="card"><span className="kpi-l">Créditos</span><b className="num" style={{ fontSize: 30 }}>{courses.reduce((s, c) => s + (c.credits || 0), 0)}</b></div>
       </div>
-    </Section>
-    {ed && <FormSheet title={ed === 'new' ? 'Nueva materia' : 'Editar materia'} fields={[{ k: 'name', label: 'Materia', type: 'text', req: true }, { k: 'credits', label: 'Créditos', type: 'number' }, { k: 'prof', label: 'Profesor', type: 'text' }, { k: 'sched', label: 'Horario', type: 'text', ph: 'Lun y Mié 8:00' }, { k: '_shared', label: 'El otro lo ve', type: 'toggle' }]}
-      initial={ed === 'new' ? { _shared: true } : { ...ed, credits: String(ed.credits || ''), _shared: ed.vis !== 'privado' }} onClose={() => setEd(null)}
+      <Section title="Materias" footer="Toca una materia para ver cortes y notas. Se pasa con 3.0 (escala 0 a 5).">
+        <div className="group">
+          {stats.map(({ c, s }) => <div key={c.id}>
+            <button className="row" onClick={() => setOpen(open === c.id ? null : c.id)}>
+              <span className="grade-pill" style={{ background: color(s.avg) }}>{s.avg?.toFixed(1) ?? '—'}</span>
+              <span className="grow">{c.name}<span className="sub">{[c.credits ? `${c.credits} créditos` : '', c.prof, c.campus, c.slots?.length ? '' : c.sched].filter(Boolean).join(' · ')}</span>
+                <span className="sub">{s.w}% evaluado · {needText(s)}</span></span>
+              <span className="chev">{open === c.id ? '⌄' : '›'}</span>
+            </button>
+            {open === c.id && <div className="subrows">
+              {grades.filter(g => g.course === c.id).map(g => <button key={g.id} className="row" disabled={ro} onClick={() => setGEd({ c, g })}><span className="grow">{g.name}<span className="sub">{g.weight}%</span></span><b className="num" style={{ color: color(g.grade ?? null) }}>{g.grade ?? 'pendiente'}</b></button>)}
+              {!ro && <button className="row" onClick={() => setGEd({ c })}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Nota o corte</span></button>}
+              {(c.slots ?? []).map((sl, i) => <button key={i} className="row" disabled={ro} onClick={() => setSEd({ c, i })}><span className="grow det">{DAY_NAMES[sl.day]} · {slotText(sl)}</span></button>)}
+              {!ro && <button className="row" onClick={() => setSEd({ c })}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Horario (día y hora)</span></button>}
+              {!ro && <button className="row" onClick={() => setEd(c)}><span className="grow det">Editar materia</span></button>}
+            </div>}
+          </div>)}
+          {!courses.length && <div className="row"><span className="grow det">{ro ? 'Nada compartido todavía' : 'Agrega las materias del semestre'}</span></div>}
+          {!ro && <button className="row" onClick={() => setEd('new')}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Materia</span></button>}
+        </div>
+      </Section>
+    </>}
+
+    {tab === 'estudio' && (study ? <>
+      <Section title="Modo estudio">
+        <div className="card uni-study">
+          <b>{TASK_ICON[study.kind]} {study.title}</b>
+          <span className="sub" style={{ display: 'block' }}>{[study.kind, cname(study.course), daysBetween(t, study.date) === 0 ? 'hoy' : short(study.date), study.time].filter(Boolean).join(' · ')}</span>
+          {(() => { const p = studyProgress(study.topics ?? []); return <>
+            <p className="uni-phrase">{studyPhrase(p.pct)} <span className="det">({p.done}/{p.n})</span></p>
+            <div className="pomo-bar"><i style={{ width: p.pct + '%' }} /></div>
+          </> })()}
+        </div>
+        <div className="group" style={{ marginTop: 10 }}>
+          {(study.topics ?? []).map(tp => <div key={tp.id} className="row">
+            <button aria-label="Repasado" style={{ fontSize: 20 }} onClick={() => setTopics(study, study.topics!.map(x => x.id === tp.id ? { ...x, done: !x.done } : x))}>{tp.done ? '✅' : '⬜'}</button>
+            <span className={'grow' + (tp.done ? ' uni-done' : '')}>{tp.text}</span>
+            <button aria-label="Quitar tema" className="det" onClick={() => setTopics(study, study.topics!.filter(x => x.id !== tp.id))}>✕</button>
+          </div>)}
+          <TopicAdd onAdd={text => setTopics(study, [...(study.topics ?? []), { id: Math.random().toString(36).slice(2, 9), text }])} />
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+          {!study.done && <button className="btn" onClick={() => toggleDone(study)}>Marcar hecho</button>}
+          {pend.length > 1 && <select className="field" value={study.id} onChange={e => setStudyId(e.target.value)}>{pend.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select>}
+        </div>
+      </Section>
+      <Section title="Pomodoro"><Pomodoro /></Section>
+    </> : <>
+      <div className="card" style={{ marginBottom: 12 }}><b>¡Al día! 💜</b><span className="sub" style={{ display: 'block' }}>No hay pendientes para estudiar. Puedes usar el Pomodoro igual.</span></div>
+      <Pomodoro />
+    </>)}
+
+    {ed && <FormSheet title={ed === 'new' ? 'Nueva materia' : 'Editar materia'} fields={[{ k: 'name', label: 'Materia', type: 'text', req: true }, { k: 'credits', label: 'Créditos', type: 'number' }, { k: 'prof', label: 'Profesor', type: 'text' }, { k: 'campus', label: 'Sede', type: 'text' }, { k: 'colorName', label: 'Color', type: 'select', options: COLOR_NAMES }, { k: 'sched', label: 'Horario (texto)', type: 'text', ph: 'Solo si no usas días y horas' }, { k: '_shared', label: 'El otro lo ve', type: 'toggle' }]}
+      initial={ed === 'new' ? { _shared: false } : { ...ed, credits: String(ed.credits || ''), colorName: colorName(ed.color), _shared: ed.vis !== 'privado' }} onClose={() => setEd(null)}
       onDelete={ed !== 'new' ? () => { grades.filter(g => g.course === ed.id).forEach(g => remove('grades', g.id)); remove('courses', ed.id) } : undefined}
-      onSave={({ _shared, ...v }) => { const d = { ...v, credits: num(v.credits) }, vis = _shared ? 'compartido' : 'privado'; ed === 'new' ? add<Course>('courses', d as any, who, vis) : update<Course>('courses', ed.id, { ...d, vis } as any) }} />}
-    {gEd && <FormSheet title={gEd.g ? 'Editar nota' : 'Nueva nota'} fields={[{ k: 'name', label: 'Evaluación', type: 'text', req: true, ph: 'Parcial 1' }, { k: 'weight', label: 'Porcentaje', type: 'number', req: true, ph: '30' }, { k: 'grade', label: 'Nota (0 a 5)', type: 'number', ph: 'Vacío si aún no sale' }]}
+      onSave={({ _shared, colorName: cn, ...v }) => { const d = { ...v, credits: num(v.credits), color: COLORS[cn] }, vis = _shared ? 'compartido' : 'privado'; ed === 'new' ? add<Course>('courses', d as any, who, vis) : update<Course>('courses', ed.id, { ...d, vis } as any) }} />}
+    {gEd && <FormSheet title={gEd.g ? 'Editar nota' : 'Nueva nota'} fields={[{ k: 'name', label: 'Corte o evaluación', type: 'text', req: true, ph: 'Primer corte' }, { k: 'weight', label: 'Porcentaje', type: 'number', req: true, ph: '30' }, { k: 'grade', label: 'Nota (0 a 5)', type: 'number', ph: 'Vacío si aún no sale' }]}
       initial={gEd.g ? { ...gEd.g, weight: String(gEd.g.weight), grade: gEd.g.grade != null ? String(gEd.g.grade) : '' } : {}} onClose={() => setGEd(null)}
       onDelete={gEd.g ? () => remove('grades', gEd.g!.id) : undefined}
       onSave={v => {
@@ -85,7 +203,37 @@ export function Universidad({ who, owner }: M) {
         const d = { course: gEd.c.id, name: v.name, weight: num(v.weight), grade }
         gEd.g ? update<Grade>('grades', gEd.g.id, d) : add<Grade>('grades', d, who, gEd.c.vis)
       }} />}
+    {sEd && (() => {
+      const cur = sEd.i != null ? sEd.c.slots?.[sEd.i] : undefined
+      const save = (slots: Slot[]) => update<Course>('courses', sEd.c.id, { slots } as any)
+      return <FormSheet title={cur ? 'Editar horario' : 'Nuevo horario'} fields={[{ k: 'day', label: 'Día', type: 'select', options: DAY_NAMES }, { k: 'start', label: 'Inicio', type: 'text', req: true, ph: '08:00' }, { k: 'end', label: 'Fin', type: 'text', req: true, ph: '10:00' }, { k: 'room', label: 'Salón', type: 'text' }, { k: 'building', label: 'Bloque / edificio', type: 'text' }]}
+        initial={cur ? { ...cur, day: DAY_NAMES[cur.day] } : {}} onClose={() => setSEd(null)}
+        onDelete={cur ? () => save((sEd.c.slots ?? []).filter((_, i) => i !== sEd.i)) : undefined}
+        onSave={v => {
+          const slot: Slot = { day: Math.max(0, DAY_NAMES.indexOf(v.day)), start: normTime(v.start) || '00:00', end: normTime(v.end) || '00:00', room: v.room || undefined, building: v.building || undefined }
+          const all = [...(sEd.c.slots ?? [])]
+          cur ? all[sEd.i!] = slot : all.push(slot)
+          save(all)
+        }} />
+    })()}
+    {tEd && <FormSheet title={tEd === 'new' ? 'Nuevo pendiente' : 'Editar pendiente'} fields={[{ k: 'kind', label: 'Tipo', type: 'select', options: TASK_KINDS }, { k: 'title', label: 'Qué es', type: 'text', req: true, ph: 'Parcial de cálculo' }, { k: 'date', label: 'Fecha', type: 'date', req: true }, { k: 'time', label: 'Hora', type: 'text', ph: '08:00' }, { k: 'courseName', label: 'Materia', type: 'select', options: ['—', ...courses.map(c => c.name)] }, { k: 'grade', label: 'Nota (0 a 5)', type: 'number', ph: 'Cuando salga' }, { k: '_shared', label: 'El otro lo ve', type: 'toggle' }]}
+      initial={tEd === 'new' ? { date: t, _shared: false } : { ...tEd, courseName: cname(tEd.course) || '—', grade: tEd.grade != null ? String(tEd.grade) : '', _shared: tEd.vis !== 'privado' }} onClose={() => setTEd(null)}
+      onDelete={tEd !== 'new' ? () => remove('unitasks', tEd.id) : undefined}
+      onSave={({ _shared, courseName, ...v }) => {
+        const grade = String(v.grade ?? '').trim() === '' ? undefined : Math.min(5, num(v.grade))
+        const d = { title: v.title, kind: v.kind, date: v.date, time: normTime(v.time) || undefined, course: courses.find(c => c.name === courseName)?.id, grade }, vis = _shared ? 'compartido' : 'privado'
+        tEd === 'new' ? add<UniTask>('unitasks', { ...d, done: false } as any, who, vis) : update<UniTask>('unitasks', tEd.id, { ...d, vis } as any)
+      }} />}
   </>
+}
+
+function TopicAdd({ onAdd }: { onAdd: (t: string) => void }) {
+  const [v, setV] = useState('')
+  const go = () => { if (v.trim()) { onAdd(v.trim()); setV('') } }
+  return <div className="row">
+    <input className="field grow" style={{ textAlign: 'left' }} placeholder="＋ Tema a repasar" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} />
+    <button className="chip" onClick={go}>Añadir</button>
+  </div>
 }
 
 /* ---------------- Fe ---------------- */
@@ -116,15 +264,7 @@ export function Fe({ who, owner }: M) {
 }
 
 /* ---------------- Taller ---------------- */
-interface Craft extends Base { name: string; status: string; img?: string; note: string; for: string }
-const craftCfg: ListCfg<Craft> = {
-  col: 'crafts', addLabel: 'Proyecto', empty: 'Ideas, encargos y lo que estás creando',
-  fields: [{ k: 'name', label: 'Proyecto', type: 'text', req: true }, { k: 'status', label: 'Estado', type: 'select', options: ['Idea', 'En proceso', 'Terminado'] }, { k: 'for', label: 'Para', type: 'text', ph: 'Encargo, regalo…' }, { k: 'img', label: 'Agregar foto', type: 'img' }, { k: 'note', label: 'Materiales y notas', type: 'area' }],
-  title: c => c.name, sub: c => [c.for, c.note].filter(Boolean).join(' · '), icon: c => c.status === 'Terminado' ? '✅' : c.status === 'Idea' ? '💡' : '🎨',
-  right: c => c.img ? <img className="thumb" src={c.img} alt="" /> : null,
-  groups: [{ label: 'En proceso', test: c => c.status === 'En proceso' }, { label: 'Ideas', test: c => c.status === 'Idea' }, { label: 'Terminados', test: c => c.status === 'Terminado' }],
-}
-export const Taller = ({ who, owner }: M) => <ListModule cfg={craftCfg} who={who} owner={owner} />
+export { Taller } from './Taller'
 
 /* ---------------- Salud ---------------- */
 interface Health extends Base { date: string; type: string; value: string; note: string }
