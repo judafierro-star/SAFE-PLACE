@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useProfiles } from '../../auth/session'
-import { add, remove, update, useDoc, setDoc, useList } from '../../data/store'
+import { add, remove, update, useDoc, setDoc, getDoc, useList } from '../../data/store'
 import type { Base, Person, Visibility } from '../../data/types'
 import { fmt, today } from '../../logic/dates'
 import { shrinkImage } from '../../logic/posts'
@@ -311,7 +311,8 @@ function Paletas({ who, owner, ro }: P) {
 /* ---------------- Reto de la semana ---------------- */
 function Reto({ who, owner, ro }: P) {
   const r = retoOfWeek(today())
-  const done = useDoc<string[]>('taller:retos:' + owner, [])
+  const all = useDoc<Record<string, string[]>>('retos', {}), done = all[owner] || []
+  const save = (l: string[]) => setDoc('retos', { ...getDoc<Record<string, string[]>>('retos', {}), [who]: l })
   const hecho = done.includes(r.week)
   const profiles = useProfiles()
   return <Section title="Reto creativo de la semana" footer="Cambia cada lunes.">
@@ -319,8 +320,8 @@ function Reto({ who, owner, ro }: P) {
       <span className="reto-art" aria-hidden="true"><TallerArt only="bow" /></span>
       <b style={{ fontSize: 18 }}>{r.text}</b>
       <span className="sub">Semana del {dshort(r.week)}{ro ? ` · de ${profiles[owner].name}` : ''}</span>
-      {hecho ? <p className="reto-ok">¡Lo hiciste! ✓</p> : !ro && <button className="btn filled block" onClick={() => { setDoc('taller:retos:' + who, [...done, r.week]); toast('¡Reto cumplido! ✓') }}>Lo hice ✓</button>}
-      {hecho && !ro && <button className="btn plain" onClick={() => setDoc('taller:retos:' + who, done.filter(w => w !== r.week))}>Deshacer</button>}
+      {hecho ? <p className="reto-ok">¡Lo hiciste! ✓</p> : !ro && <button className="btn filled block" onClick={() => { save([...done, r.week]); toast('¡Reto cumplido! ✓') }}>Lo hice ✓</button>}
+      {hecho && !ro && <button className="btn plain" onClick={() => save(done.filter(w => w !== r.week))}>Deshacer</button>}
       <span className="sub">Retos cumplidos: {done.length}</span>
     </div>
   </Section>

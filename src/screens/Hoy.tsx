@@ -1,3 +1,4 @@
+import { Pomodoro } from '../ui/Pomodoro'
 import { useList } from '../data/store'
 import { monthSummary, money, type Tx } from '../logic/finance'
 import { unseenCount, usePosts } from '../logic/posts'
@@ -113,7 +114,7 @@ function HoyJuanda() {
       </div>
       <h2 className="section-h">Hábitos de hoy</h2>
       <HabitList who="j" />
-      {/* POMODORO */}
+      <Pomodoro compact />
       <h2 className="section-h">Pregunta del día</h2>
       <Pregunta who="j" />
       <h2 className="section-h">Agenda de hoy</h2>
@@ -189,7 +190,7 @@ function HoySaimar() {
           <h2 className="section-h">Mis hábitos</h2>
           {me.total === 0 ? <EmptyCow>Hoy no tienes hábitos. ¡Día libre, mi niña!</EmptyCow> : <HabitList who="s" />}
         </Note>
-        {/* POMODORO */}
+        <Pomodoro compact />
         <Note i={0} paper>
           <h2 className="section-h">Hoy en mi agenda</h2>
           {occs.length === 0 ? <EmptyCow>Nada en la agenda hoy. Muuucha calma.</EmptyCow> : <AgendaToday who="s" />}
