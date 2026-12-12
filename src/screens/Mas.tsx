@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { setPin, signOut, useProfiles } from '../auth/session'
-import { exportAll, importAll, patchDoc } from '../data/store'
+import { exportAll, getDoc, importAll, list, patchDoc, setDoc } from '../data/store'
+import { isOldExport, mergeDays, mergeList, planMigration } from '../logic/migrate'
+import { DEFAULT_PROFILES } from '../auth/session'
 import { DEFAULT_SETTINGS, useSettings } from '../data/settings'
 import type { Person, Settings } from '../data/types'
 import { Avatar, Section, Sheet, toast } from '../ui/kit'
@@ -27,7 +29,18 @@ export function Mas({ who }: { who: Person }) {
     a.click(); URL.revokeObjectURL(a.href)
   }
   const upload = async (f: File) => {
-    try { toast(`Importados ${importAll(await f.text())} grupos de datos`) } catch (e) { toast((e as Error).message) }
+    try {
+      const text = await f.text(), json = JSON.parse(text)
+      if (isOldExport(json)) {
+        const plan = planMigration(json, who)
+        for (const [col, items] of Object.entries(plan.cols)) setDoc('c:' + col, mergeList(list(col), items))
+        setDoc('checks', mergeDays(getDoc('checks', {}), plan.checks))
+        setDoc('moods', mergeDays(getDoc('moods', {}), plan.moods))
+        if (plan.avatar && !me.avatar) patchDoc('profiles', DEFAULT_PROFILES, { [who]: { ...getDoc('profiles', DEFAULT_PROFILES)[who], avatar: plan.avatar } })
+        const n = Object.values(plan.counts).reduce((a, b) => a + b, 0)
+        toast(`Traídos ${n} registros de Un mundo compartido`)
+      } else toast(`Importados ${importAll(text)} grupos de datos`)
+    } catch (e) { toast((e as Error).message) }
   }
 
   return (
