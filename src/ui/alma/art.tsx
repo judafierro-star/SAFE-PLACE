@@ -33,32 +33,60 @@ export function MoonStars({ size = 150 }: { size?: number }) {
 }
 
 /* ---------- mascotas ---------- */
-export type PetKind = 'cat' | 'golden' | 'pig' | 'cat2'
+export type PetKind = 'dogCurly' | 'dogGolden' | 'cat' | 'catPatch'
+/** Color de pelaje de Jessi (gata): cámbialo aquí. */
+const JESSI_FUR = '#E9A15B'
+const JESSI_STRIPE = '#B8672E'
+const CHEEK = <><circle cx="14" cy="38" r="3.4" fill="#FF9DB8" opacity=".6" /><circle cx="46" cy="38" r="3.4" fill="#FF9DB8" opacity=".6" /></>
+/** Ojo con brillo; `patch` pone una mancha oscura alrededor. */
+const eye = (x: number, patch?: boolean) => (
+  <>
+    {patch && <ellipse cx={x} cy="30" rx="6.6" ry="7" fill={S} opacity=".92" />}
+    <circle cx={x} cy="30" r="3.1" fill={patch ? '#fff' : S} />
+    {patch && <circle cx={x} cy="30" r="2.3" fill={S} />}
+    <circle cx={x + 1} cy="28.8" r="1.1" fill="#fff" />
+  </>
+)
+const curl = (cx: number, cy: number, r: number, k: number) => <circle key={k} cx={cx} cy={cy} r={r} fill="#FFFDF8" stroke={S} strokeWidth="1.6" />
 export function PetSvg({ kind, size = 56 }: { kind: PetKind; size?: number }) {
-  const fur = { cat: '#FFC27A', cat2: '#B8B2C8', golden: '#E8B45C', pig: '#FFB6C8' }[kind]
+  const dog = kind === 'dogCurly' || kind === 'dogGolden'
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden>
-      {kind === 'golden'
-        ? <><ellipse cx="13" cy="26" rx="8" ry="15" fill="#C98E3A" {...{ stroke: S, strokeWidth: 1.6 }} transform="rotate(12 13 26)" /><ellipse cx="47" cy="26" rx="8" ry="15" fill="#C98E3A" stroke={S} strokeWidth="1.6" transform="rotate(-12 47 26)" /></>
-        : kind === 'pig'
-          ? <><path d="M14 18 L10 6 L24 12Z M46 18 L50 6 L36 12Z" fill={fur} stroke={S} strokeWidth="1.6" strokeLinejoin="round" /></>
-          : <path d="M10 28 L12 6 L26 16 M50 28 L48 6 L34 16" fill={fur} stroke={S} strokeWidth="1.6" strokeLinejoin="round" />}
-      <ellipse cx="30" cy="33" rx="21" ry="19" fill={fur} stroke={S} strokeWidth="1.6" />
-      {kind === 'cat2' && <path d="M22 16 Q30 22 38 16 M30 14V24" {...P} />}
-      <circle cx="22" cy="30" r="2.4" fill={S} /><circle cx="38" cy="30" r="2.4" fill={S} />
-      <circle cx="16" cy="38" r="3.2" fill="#FF9DB8" opacity=".6" /><circle cx="44" cy="38" r="3.2" fill="#FF9DB8" opacity=".6" />
-      {kind === 'pig'
-        ? <><ellipse cx="30" cy="39" rx="8" ry="6" fill="#FF8FAE" stroke={S} strokeWidth="1.5" /><circle cx="27" cy="39" r="1.3" fill={S} /><circle cx="33" cy="39" r="1.3" fill={S} /></>
-        : <><path d="M27 37 L33 37 L30 41Z" fill={kind === 'golden' ? S : '#FF8FAE'} stroke={S} strokeWidth="1.2" strokeLinejoin="round" /><path d="M30 41 Q27 46 23 44 M30 41 Q33 46 37 44" {...P} /></>}
-      {(kind === 'cat' || kind === 'cat2') && <path d="M8 36H0 M9 40L2 43 M52 36H60 M51 40L58 43" {...P} strokeWidth="1.2" />}
+      {kind === 'dogCurly' && <>
+        {[[9, 22, 7], [7, 33, 6.5], [10, 43, 6], [51, 22, 7], [53, 33, 6.5], [50, 43, 6]].map(([x, y, r], i) => curl(x, y, r, i))}
+        {[[20, 11, 7], [30, 8, 7.5], [40, 11, 7], [14, 17, 6]].map(([x, y, r], i) => curl(x, y, r, 10 + i))}
+        <circle cx="46" cy="17" r="6" fill="#FFFDF8" stroke={S} strokeWidth="1.6" />
+        <ellipse cx="30" cy="35" rx="20" ry="18" fill="#FFFDF8" stroke={S} strokeWidth="1.6" />
+        {[[20, 12, 5], [30, 9.5, 5.5], [40, 12, 5]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y + 2} r={r} fill="#FFFDF8" />)}
+        <path d="M24 13 Q26 10 28 13 M33 12 Q35 9 37 12" {...P} strokeWidth="1.1" />
+      </>}
+      {kind === 'dogGolden' && <>
+        <path d="M14 14 Q2 16 4 34 Q6 46 14 42 Q20 36 20 22Z" fill="#C98E3A" stroke={S} strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M46 14 Q58 16 56 34 Q54 46 46 42 Q40 36 40 22Z" fill="#C98E3A" stroke={S} strokeWidth="1.6" strokeLinejoin="round" />
+        <ellipse cx="30" cy="32" rx="19" ry="19" fill="#F0BE62" stroke={S} strokeWidth="1.6" />
+        <path d="M30 14 Q26 18 30 22 Q34 18 30 14Z" fill="#F7D58A" />
+      </>}
+      {!dog && <>
+        <path d="M9 30 L10 6 L26 16Z M51 30 L50 6 L34 16Z" fill={kind === 'cat' ? JESSI_FUR : '#FFFDF8'} stroke={S} strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M13 17 L13.5 10 L20 14Z M47 17 L46.5 10 L40 14Z" fill="#FFB6C8" />
+        <ellipse cx="30" cy="35" rx="21" ry="18" fill={kind === 'cat' ? JESSI_FUR : '#FFFDF8'} stroke={S} strokeWidth="1.6" />
+        {kind === 'cat' && <path d="M30 18V24 M24 19L25 24 M36 19L35 24 M10 34H15 M45 34H50" {...P} stroke={JESSI_STRIPE} strokeWidth="2" />}
+        <path d="M8 40H1 M9 44L2 47 M52 40H59 M51 44L58 47" {...P} strokeWidth="1.2" />
+      </>}
+      {kind === 'dogGolden' && <ellipse cx="30" cy="40" rx="10" ry="8" fill="#F7D58A" />}
+      {eye(22, kind === 'dogCurly' || kind === 'catPatch')}{eye(38)}
+      {CHEEK}
+      {dog
+        ? <><ellipse cx="30" cy="39" rx="4" ry="3" fill={S} /><circle cx="29" cy="38" r=".9" fill="#fff" /><path d="M30 42 Q30 47 25 46 M30 42 Q30 47 35 46" {...P} /><path d="M27 46 Q30 51 33 46Z" fill="#FF8FAE" stroke={S} strokeWidth="1" strokeLinejoin="round" /></>
+        : <><path d="M27.5 37 L32.5 37 L30 40Z" fill="#FF8FAE" stroke={S} strokeWidth="1.2" strokeLinejoin="round" /><path d="M30 40 Q27 45 23 43 M30 40 Q33 45 37 43" {...P} /></>}
     </svg>
   )
 }
 export const PETS: { id: string; name: string; kind: PetKind; says: string }[] = [
-  { id: 'presley', name: 'Presley', kind: 'cat', says: 'Miau… ¡y quiere cariños!' },
-  { id: 'joy', name: 'Joy', kind: 'golden', says: '¡Guau guau! 🐾' },
-  { id: 'jessi', name: 'Jessi', kind: 'pig', says: 'Oink oink, ¡te quiero!' },
-  { id: 'sanemi', name: 'Sanemi', kind: 'cat2', says: 'Mrrr… prrr… 💜' },
+  { id: 'presley', name: 'Presley', kind: 'dogCurly', says: '¡Guau! ¡Rulitos al viento! 🐾' },
+  { id: 'joy', name: 'Joy', kind: 'dogGolden', says: '¡Guau guau! 🐾' },
+  { id: 'jessi', name: 'Jessi', kind: 'cat', says: 'Miau… ¡cariños!' },
+  { id: 'sanemi', name: 'Sanemi', kind: 'catPatch', says: 'Mrrr… prrr… 💜' },
 ]
 
 /** Vaquita tierna para secciones vacías. */
