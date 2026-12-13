@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alertFor, classesOn, courseStats, needText, nextTask, semesterAvg, studyPhrase, studyProgress, cheer, type TaskLike } from '../src/logic/uni'
+import { alertFor, classesOn, courseStats, needText, nextTask, semesterAvg, studyPhrase, studyProgress, cheer, clashes, clashText, dayPlan, inText, type TaskLike } from '../src/logic/uni'
 
 describe('notas', () => {
   it('promedio ponderado y lo que falta', () => {
@@ -50,5 +50,48 @@ describe('estudio', () => {
     expect(studyPhrase(60)).toMatch(/casi/)
     expect(studyPhrase(100)).toMatch(/confiar/)
     expect(studyProgress([{ done: true }, {}]).pct).toBe(50)
+  })
+})
+
+describe('choques', () => {
+  const cs = [
+    { id: 'a', name: 'Neuroanatomía', slots: [{ day: 1, start: '08:00', end: '10:00' }, { day: 3, start: '08:00', end: '10:00' }] },
+    { id: 'b', name: 'Salud Pública', slots: [{ day: 1, start: '09:00', end: '11:00' }, { day: 3, start: '10:00', end: '12:00' }] },
+  ]
+  it('detecta solapes y no los roces', () => {
+    const r = clashes(cs)
+    expect(r.length).toBe(1)
+    expect(clashText(r[0])).toBe('Neuroanatomía y Salud Pública el martes 9:00–10:00')
+    expect(r[0].a.slot).toBe(0)
+  })
+  it('dentro de la misma materia', () => {
+    const r = clashes([{ id: 'x', name: 'Cálculo', slots: [{ day: 0, start: '08:00', end: '10:00' }, { day: 0, start: '09:30', end: '11:00' }] }])
+    expect(clashText(r[0])).toContain('consigo misma')
+    expect(clashes([])).toEqual([])
+  })
+})
+describe('Mi día', () => {
+  const courses = [{ id: 'a', name: 'Cálculo', color: '#f00', slots: [{ day: 0, start: '08:00', end: '10:00', room: '301', building: 'Bloque 2' }] }]
+  const occs = [{ id: 'e1', title: 'Cita', time: '12:00', ev: { place: 'Clínica' } }, { id: 'h', title: 'Festivo', auto: true }, { id: 'e2', title: 'Llamar a mamá' }]
+  const tasks = [
+    { id: 't1', title: 'Quiz', kind: 'quiz' as const, date: '2026-12-14', time: '11:00' },
+    { id: 't2', title: 'Parcial 2', kind: 'parcial' as const, date: '2026-12-17' },
+    { id: 't3', title: 'Hecha', kind: 'tarea' as const, date: '2026-12-14', done: true },
+  ]
+  it('ordena, separa sin hora y destaca parciales', () => {
+    const p = dayPlan({ date: '2026-12-14', nowMin: 9 * 60, courses, occs, tasks })
+    expect(p.timed.map(i => i.title)).toEqual(['Cálculo', 'Quiz', 'Cita'])
+    expect(p.timed[0].place).toBe('301 · Bloque 2')
+    expect(p.untimed.map(i => i.title).sort()).toEqual(['Hecha', 'Llamar a mamá'])
+    expect(p.upcoming[0]).toMatchObject({ title: 'Parcial 2', days: 3 })
+    expect(p.current).toBe(p.timed[0].id)
+    expect(p.next?.item.title).toBe('Quiz')
+    expect(p.next?.inMin).toBe(120)
+  })
+  it('vacío y sin ahora', () => {
+    const p = dayPlan({ date: '2026-12-15', nowMin: null, courses, occs: [], tasks: [] })
+    expect(p.timed.length + p.untimed.length).toBe(0)
+    expect(p.current).toBeNull(); expect(p.next).toBeNull()
+    expect(inText(25)).toBe('25 min'); expect(inText(90)).toBe('1 h 30 min')
   })
 })

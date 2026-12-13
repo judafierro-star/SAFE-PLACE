@@ -1,3 +1,5 @@
+import { LegalCountdown } from '../ui/Legal'
+import { MiDia } from '../ui/MiDia'
 import { Pomodoro } from '../ui/Pomodoro'
 import { useList } from '../data/store'
 import { monthSummary, money, type Tx } from '../logic/finance'
@@ -114,6 +116,7 @@ function HoyJuanda() {
       </div>
       <h2 className="section-h">Hábitos de hoy</h2>
       <HabitList who="j" />
+      <LegalCountdown />
       <Pomodoro compact />
       <h2 className="section-h">Pregunta del día</h2>
       <Pregunta who="j" />
@@ -161,7 +164,6 @@ function HoySaimar() {
   const me = useDay('s', 's')
   const m = moodOf(useMoods(), 's')
   const [mood, setMood] = useState(false)
-  const { occs } = useAgendaToday('s')
   const full = me.total > 0 && me.done === me.total
   return (
     <>
@@ -190,11 +192,9 @@ function HoySaimar() {
           <h2 className="section-h">Mis hábitos</h2>
           {me.total === 0 ? <EmptyCow>Hoy no tienes hábitos. ¡Día libre, mi niña!</EmptyCow> : <HabitList who="s" />}
         </Note>
+        <LegalCountdown />
         <Pomodoro compact />
-        <Note i={0} paper>
-          <h2 className="section-h">Hoy en mi agenda</h2>
-          {occs.length === 0 ? <EmptyCow>Nada en la agenda hoy. Muuucha calma.</EmptyCow> : <AgendaToday who="s" />}
-        </Note>
+        <MiDia who="s" />
         <Pregunta who="s" />
         <GPMini who="s" />
         <Note i={1} paper>

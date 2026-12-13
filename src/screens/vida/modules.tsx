@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { add, remove, update, useList } from '../../data/store'
 import type { Base, Person } from '../../data/types'
 import { DAY_NAMES, addDays, fmt, mondayOf, parse, today } from '../../logic/dates'
-import { PASS, TASK_ICON, TASK_KINDS, alertFor, cheer, classesOn, courseStats as uniStats, daysBetween, needText, nextTask, pending as pendingTasks, semesterAvg, slotText, studyPhrase, studyProgress, type Slot, type TaskKind } from '../../logic/uni'
+import { PASS, clashText, clashes, slotClashes, TASK_ICON, TASK_KINDS, alertFor, cheer, classesOn, courseStats as uniStats, daysBetween, needText, nextTask, pending as pendingTasks, semesterAvg, slotText, studyPhrase, studyProgress, type Slot, type TaskKind } from '../../logic/uni'
 import { occursOn, type Ev } from '../../logic/agenda'
 import { dayScore, gp, useChecks, useHabits } from '../../logic/habits'
 import { monthSummary, money, type Tx } from '../../logic/finance'
@@ -77,7 +77,7 @@ export function Universidad({ who, owner }: M) {
 
   const ClassRow = ({ c, slot }: { c: Course; slot: Slot }) => <div className="row">
     <span className="uni-dot" style={{ background: c.color ?? 'var(--accent)' }} />
-    <span className="grow">{c.name}<span className="sub">{slotText(slot)}{c.campus ? ' · ' + c.campus : ''}{c.prof ? ' · ' + c.prof : ''}</span></span>
+    <span className={'grow' + (slotClashes(clashList, c.id, c.slots?.indexOf(slot) ?? -1) ? ' slot-clash' : '')}>{c.name}<span className="sub">{slotText(slot)}{c.campus ? ' · ' + c.campus : ''}{c.prof ? ' · ' + c.prof : ''}</span></span>
   </div>
   const TaskRow = ({ x }: { x: UniTask }) => {
     const n = daysBetween(t, x.date)
@@ -91,6 +91,7 @@ export function Universidad({ who, owner }: M) {
     </div>
   }
 
+  const clashList = clashes(courses)
   const today0 = classesOn(courses, t)
   const todayTasks = tasks.filter(x => x.date === t)
   const tabs: [UTab, string][] = [['hoy', 'Hoy'], ['sem', 'Semana'], ['pend', 'Pendientes'], ['notas', 'Notas'], ...(ro ? [] : [['estudio', 'Estudio'] as [UTab, string]])]
@@ -98,6 +99,7 @@ export function Universidad({ who, owner }: M) {
 
   return <>
     <div className={'uni-alert ' + alert.level} role="status">{alert.text}</div>
+    {clashList.length > 0 && <div className="uni-clash" role="alert">{clashList.map((c, i) => <span key={i}>⚠️ Choque: {clashText(c)}</span>)}</div>}
     <div className="segmented scroll" style={{ marginBottom: 12 }}>{tabs.map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
 
     {tab === 'hoy' && <>
@@ -151,7 +153,7 @@ export function Universidad({ who, owner }: M) {
             {open === c.id && <div className="subrows">
               {grades.filter(g => g.course === c.id).map(g => <button key={g.id} className="row" disabled={ro} onClick={() => setGEd({ c, g })}><span className="grow">{g.name}<span className="sub">{g.weight}%</span></span><b className="num" style={{ color: color(g.grade ?? null) }}>{g.grade ?? 'pendiente'}</b></button>)}
               {!ro && <button className="row" onClick={() => setGEd({ c })}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Nota o corte</span></button>}
-              {(c.slots ?? []).map((sl, i) => <button key={i} className="row" disabled={ro} onClick={() => setSEd({ c, i })}><span className="grow det">{DAY_NAMES[sl.day]} · {slotText(sl)}</span></button>)}
+              {(c.slots ?? []).map((sl, i) => <button key={i} className="row" disabled={ro} onClick={() => setSEd({ c, i })}><span className={'grow det' + (slotClashes(clashList, c.id, i) ? ' slot-clash' : '')}>{slotClashes(clashList, c.id, i) ? '⚠️ ' : ''}{DAY_NAMES[sl.day]} · {slotText(sl)}</span></button>)}
               {!ro && <button className="row" onClick={() => setSEd({ c })}><span className="grow" style={{ color: 'var(--accent)' }}>＋ Horario (día y hora)</span></button>}
               {!ro && <button className="row" onClick={() => setEd(c)}><span className="grow det">Editar materia</span></button>}
             </div>}
@@ -214,6 +216,8 @@ export function Universidad({ who, owner }: M) {
           const all = [...(sEd.c.slots ?? [])]
           cur ? all[sEd.i!] = slot : all.push(slot)
           save(all)
+          const after = clashes(courses.map(c => c.id === sEd.c.id ? { ...c, slots: all } : c)).filter(x => (x.a.course === sEd.c.id && x.a.slot === (cur ? sEd.i! : all.length - 1)) || (x.b.course === sEd.c.id && x.b.slot === (cur ? sEd.i! : all.length - 1)))
+          if (after.length) toast('⚠️ Guardado, pero choca: ' + clashText(after[0]))
         }} />
     })()}
     {tEd && <FormSheet title={tEd === 'new' ? 'Nuevo pendiente' : 'Editar pendiente'} fields={[{ k: 'kind', label: 'Tipo', type: 'select', options: TASK_KINDS }, { k: 'title', label: 'Qué es', type: 'text', req: true, ph: 'Parcial de cálculo' }, { k: 'date', label: 'Fecha', type: 'date', req: true }, { k: 'time', label: 'Hora', type: 'text', ph: '08:00' }, { k: 'courseName', label: 'Materia', type: 'select', options: ['—', ...courses.map(c => c.name)] }, { k: 'grade', label: 'Nota (0 a 5)', type: 'number', ph: 'Cuando salga' }, { k: '_shared', label: 'El otro lo ve', type: 'toggle' }]}
