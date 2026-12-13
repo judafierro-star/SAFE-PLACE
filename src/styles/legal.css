@@ -17,21 +17,21 @@
 
 /* banner */
 .lg-ban{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  background:linear-gradient(165deg,#7B5CD6 0%,#B04FD0 30%,#F25C8B 62%,#F6C026 100%);color:#fff;
+  background:radial-gradient(90% 50% at 50% 38%,#9B7BF0 0%,transparent 70%),linear-gradient(170deg,#3E2183 0%,#6B46C9 38%,#8E4FD6 70%,#C03F8F 100%);color:#fff;
   padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));animation:lg-in .5s ease-out both}
 .lg-ban *{box-sizing:border-box}
 .lg-in{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;max-width:420px;width:100%}
 .lg-ya{font:800 clamp(30px,10vw,44px)/1 var(--font-display,system-ui);letter-spacing:.02em;text-shadow:0 3px 0 #3A2A40,0 8px 18px #0004;animation:lg-pop 1.6s ease-in-out infinite}
 .lg-legal{font:900 clamp(46px,16vw,70px)/.95 var(--font-display,system-ui);letter-spacing:.01em;color:#FFE58A;text-shadow:0 4px 0 #3A2A40,0 10px 24px #0005;-webkit-text-stroke:2px #3A2A40;paint-order:stroke fill;animation:lg-pop 1.6s .2s ease-in-out infinite}
-.lg-18{position:relative;margin:2px 0;font:900 clamp(130px,46vw,190px)/.9 var(--font-display,system-ui);color:#fff;text-shadow:0 6px 0 #3A2A40,0 14px 0 #7B5CD6,0 24px 36px #0006;-webkit-text-stroke:3px #3A2A40;paint-order:stroke fill;animation:lg-bob 2.4s ease-in-out infinite}
+.lg-18{position:relative;margin:2px 0;font:900 clamp(130px,46vw,190px)/.9 var(--font-display,system-ui);color:#fff;text-shadow:0 6px 0 #3A2A40,0 14px 0 #7B5CD6,0 24px 36px #0006;-webkit-text-stroke:3px #2A1763;paint-order:stroke fill;animation:lg-bob 2.4s ease-in-out infinite}
 .lg-sub{font:700 clamp(26px,8vw,34px)/1.1 var(--font-hand,cursive);text-shadow:0 2px 0 #3A2A40,0 4px 12px #0004}
 .lg-msg{font:600 clamp(18px,5.4vw,22px)/1.25 var(--font-hand,cursive);max-width:320px;text-shadow:0 2px 8px #0005}
-.lg-btn{margin-top:14px;min-width:200px;padding:14px 30px;border:3px solid #3A2A40;border-radius:999px;background:#fff;color:#7B5CD6;font:800 20px/1 var(--font,system-ui);box-shadow:0 5px 0 #3A2A40,0 12px 24px #0004;cursor:pointer}
+.lg-btn{margin-top:12px;min-width:200px;padding:14px 30px;border:3px solid #3A2A40;border-radius:999px;background:#fff;color:#7B5CD6;font:800 20px/1 var(--font,system-ui);box-shadow:0 5px 0 #3A2A40,0 12px 24px #0004;cursor:pointer}
 .lg-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #3A2A40}
 .lg-btn:focus-visible{outline:4px solid #FFE58A;outline-offset:3px}
 .lg-sf{position:absolute;z-index:2;animation:lg-spin 24s linear infinite}
-.lg-sf.a{top:-34px;left:-40px}.lg-sf.b{top:-20px;right:-46px;animation-direction:reverse}
-.lg-sf.c{bottom:-44px;left:-36px;animation-direction:reverse}.lg-sf.d{bottom:-30px;right:-44px}
+.lg-sf.a{top:-34px;left:-34px}.lg-sf.b{top:-30px;right:-34px;animation-direction:reverse}
+.lg-sf.c{bottom:-30px;left:-26px;animation-direction:reverse}.lg-sf.d{bottom:-30px;right:-26px}
 .lg-bl{position:absolute;z-index:1;width:54px;height:68px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 32% 28%,#fff9 0 10%,transparent 12%),var(--c);box-shadow:inset -6px -8px 0 #0002;animation:lg-float var(--t,6s) var(--d,0s) ease-in-out infinite alternate}
 .lg-bl::before{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:8px;margin-left:-5px;background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .lg-bl::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:60px;background:#ffffffaa}
@@ -39,6 +39,19 @@
 .lg-conf i{position:absolute;top:-24px;left:var(--x);width:10px;height:16px;border-radius:2px;background:var(--c);transform:rotate(var(--r));animation:lg-fall var(--t) var(--d) linear infinite}
 .lg-conf i:nth-child(3n){width:8px;height:8px;border-radius:50%}
 .lg-st{position:absolute;z-index:1;width:140%;height:16px;left:-20%;border-radius:8px;background:repeating-linear-gradient(90deg,var(--c) 0 28px,transparent 28px 44px);opacity:.75;animation:lg-sway 4s ease-in-out infinite alternate}
+/* dibujitos de gustos (decoración, sin tapar el texto) */
+.lg-art{position:absolute;inset:0;z-index:2;pointer-events:none}
+.lg-d{position:absolute;display:block;line-height:0;transform:rotate(var(--r,0deg));filter:drop-shadow(0 4px 0 #2A176355);animation:lg-wob 3.6s ease-in-out infinite alternate}
+.lg-d:nth-child(2n){animation-delay:-1.4s}.lg-d:nth-child(3n){animation-delay:-2.3s}
+.lg-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 7px;border-radius:999px;background:#fff;color:#4A2BA3;font:700 15px/1.1 var(--font-hand,cursive);border:2px solid #2A1763;box-shadow:0 3px 0 #2A1763;white-space:nowrap}
+.lg-pets{position:absolute;left:0;right:0;bottom:62px;display:flex;justify-content:center;gap:8px}
+.lg-pets span{display:grid;justify-items:center;line-height:0}
+.lg-pets small{font:700 14px/1.1 var(--font-hand,cursive);color:#fff;margin-top:1px;text-shadow:0 1px 0 #2A1763,0 2px 6px #0006}
+.lg-pet{filter:drop-shadow(0 3px 0 #2A176366);animation:lg-wob 2.8s ease-in-out infinite alternate}
+.lg-pets span:nth-child(2n) .lg-pet{animation-delay:-1.2s}
+.lg-vs{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));padding:0 30px;text-align:center;font:600 13.5px/1.25 var(--font-hand,cursive);color:#F1E9FF;text-shadow:0 1px 4px #2A1763}
+.lg-vs b{font-weight:800;color:#FFE58A;white-space:nowrap}
+@keyframes lg-wob{from{transform:rotate(calc(var(--r,0deg) - 4deg)) translateY(2px)}to{transform:rotate(calc(var(--r,0deg) + 4deg)) translateY(-4px)}}
 @keyframes lg-in{from{opacity:0;transform:scale(1.06)}}
 @keyframes lg-pop{50%{transform:scale(1.06)}}
 @keyframes lg-bob{50%{transform:translateY(-8px) rotate(-2deg)}}
@@ -46,4 +59,4 @@
 @keyframes lg-float{from{transform:translateY(14px) rotate(-5deg)}to{transform:translateY(-26px) rotate(5deg)}}
 @keyframes lg-fall{to{transform:translateY(110vh) rotate(calc(var(--r) + 540deg))}}
 @keyframes lg-sway{to{transform:rotate(var(--a,-6deg)) translateY(10px)}}
-@media (prefers-reduced-motion:reduce){.lg-ban,.lg-ban *,.lg-sun{animation:none!important}.lg-conf i{top:calc(var(--y,50) * 1%)}}
+@media (prefers-reduced-motion:reduce){.lg-ban,.lg-ban *,.lg-sun{animation:none!important}.lg-d{transform:rotate(var(--r,0deg))}.lg-conf i{top:calc(var(--y,50) * 1%)}}
