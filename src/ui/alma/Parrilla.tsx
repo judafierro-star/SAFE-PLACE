@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { today } from '../../logic/dates'
 import { toast } from '../kit'
-import { F1Car } from './art'
 
 const ENGINE = 'sp:engine', CELEBRATED = 'sp:celebrated'
 const get = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const put = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sin almacenamiento */ } }
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Rugido de motor corto (WebAudio): sube de ralentí a vueltas altas. */
 export function revSound() {
@@ -25,46 +23,19 @@ export function revSound() {
   } catch { /* sin audio */ }
 }
 
-/** Overlay "¡Meta alcanzada!": carro subiendo la montaña + confeti. Se cierra al tocar o a los 4.5 s. */
-function Summit({ onClose }: { onClose: () => void }) {
-  useEffect(() => { const t = window.setTimeout(onClose, 4500); return () => clearTimeout(t) }, [onClose])
-  const colors = ['#E10600', '#F6C026', '#fff', '#22C55E', '#A855F7']
-  return (
-    <button className="al-summit" onClick={onClose} aria-label="¡Meta alcanzada! Toca para cerrar" role="status">
-      <svg viewBox="0 0 300 200" className="al-mount" aria-hidden>
-        <path d="M0 200 L110 50 L150 100 L200 30 L300 200Z" fill="#2B2B33" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M188 52 L200 30 L214 54 L205 50 L198 56Z" fill="#fff" />
-        <path d="M-10 190 Q80 150 140 112 T208 40" fill="none" stroke="#777" strokeWidth="9" strokeLinecap="round" strokeDasharray="1 0" />
-        <path d="M-10 190 Q80 150 140 112 T208 40" fill="none" stroke="#fff" strokeWidth="1.5" strokeDasharray="6 7" />
-        <path d="M208 40 V12 L232 20 L208 28" fill="#E10600" stroke="#fff" strokeWidth="1.5" />
-      </svg>
-      <span className="al-car"><F1Car size={64} /></span>
-      <span className="al-confetti" aria-hidden>
-        {Array.from({ length: 28 }, (_, i) => (
-          <i key={i} style={{ left: `${(i * 37) % 100}%`, background: colors[i % 5], animationDelay: `${(i % 7) * 0.18}s`, ['--dx' as string]: `${((i * 53) % 80) - 40}px` }} />
-        ))}
-      </span>
-      <b className="al-meta">¡Meta alcanzada!</b>
-      <span className="al-meta-s">Todos los hábitos de hoy. Bandera a cuadros.</span>
-    </button>
-  )
-}
 
 /** Semáforo de 5 luces: parrilla de salida. Celebra solo la transición a día completo. */
 export function Parrilla({ done, total }: { done: number; total: number }) {
   const full = total > 0 && done === total
   const lit = full ? 5 : total ? Math.min(4, Math.floor((5 * done) / total)) : 0
   const prev = useRef(full)
-  const [show, setShow] = useState(false)
-  const [engine, setEngine] = useState(() => get(ENGINE) === '1')
-  const close = () => setShow(false)
+  const [engine, setEngine] = useState(() => get(ENGINE) !== '0')
 
   useEffect(() => {
     if (full && !prev.current && get(CELEBRATED) !== today()) {
       put(CELEBRATED, today())
-      if (get(ENGINE) === '1') revSound()
-      if (reduced()) toast('¡Meta alcanzada! Todo cumplido hoy')
-      else setShow(true)
+      if (get(ENGINE) !== '0') revSound()
+      toast('🟢 Luz verde: todo cumplido hoy')
     } else if (full && get(CELEBRATED) !== today() && prev.current) put(CELEBRATED, today())
     prev.current = full
   }, [full])
@@ -78,7 +49,6 @@ export function Parrilla({ done, total }: { done: number; total: number }) {
       </div>
       <div className="al-grid-t"><span className="kpi-l">Salida</span><b>{txt}</b></div>
       <button className="al-engine" role="switch" aria-checked={engine} aria-label="Sonido de motor al cumplir el día" onClick={toggle}>{engine ? '🔊' : '🔈'}<span> Motor</span></button>
-      {show && <Summit onClose={close} />}
     </div>
   )
 }
