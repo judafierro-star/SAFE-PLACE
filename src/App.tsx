@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { LegalBanner } from './ui/Legal'
 import { useSession } from './auth/session'
 import { useSettings } from './data/settings'
 import { Chooser } from './screens/Chooser'
@@ -79,6 +80,7 @@ export default function App() {
       </main>
       <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />
       <ToastHost />
+      {who === 's' && <LegalBanner />}
     </div>
     </NavCtx.Provider>
   )
