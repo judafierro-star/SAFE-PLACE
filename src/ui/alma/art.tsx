@@ -83,10 +83,10 @@ export function PetSvg({ kind, size = 56 }: { kind: PetKind; size?: number }) {
   )
 }
 export const PETS: { id: string; name: string; kind: PetKind; says: string }[] = [
-  { id: 'presley', name: 'Presley', kind: 'dogCurly', says: '¡Guau! ¡Rulitos al viento! 🐾' },
-  { id: 'joy', name: 'Joy', kind: 'dogGolden', says: '¡Guau guau! 🐾' },
-  { id: 'jessi', name: 'Jessi', kind: 'cat', says: 'Miau… ¡cariños!' },
-  { id: 'sanemi', name: 'Sanemi', kind: 'catPatch', says: 'Mrrr… prrr… 💜' },
+  { id: 'presley', name: 'Presley', kind: 'dogCurly', says: '¡Guau! ¿Jugamos? 🐾' },
+  { id: 'joy', name: 'Joy', kind: 'dogGolden', says: '¡Estoy feliz de verte! 💛' },
+  { id: 'jessi', name: 'Jessi', kind: 'cat', says: 'Miau… ¿y mi comida? 😼' },
+  { id: 'sanemi', name: 'Sanemi', kind: 'catPatch', says: 'Prrr… te estaba esperando 🤍' },
 ]
 
 /** Vaquita tierna para secciones vacías. */
