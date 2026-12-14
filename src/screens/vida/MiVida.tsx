@@ -5,10 +5,13 @@ import type { Person } from '../../data/types'
 import { useNav, type Page } from '../../ui/nav'
 import { PageHead } from '../../ui/PageHead'
 import { Section } from '../../ui/kit'
+import { Enlaces } from './Enlaces'
 import { Finanzas } from './Finanzas'
 import { Amigos, Fe, Iglesia, Paddock, Proyectos, Revision, Salud, Taller, Trabajo, Universidad, type M } from './modules'
 
 interface Mod { id: string; name: string; icon: string; color: string; desc: string; C: ComponentType<M>; privateOnly?: boolean }
+const LinkMod: ComponentType<M> = ({ who, owner }) => <Enlaces who={who} owner={owner} />
+const ENLACES: Mod = { id: 'enlaces', name: 'Enlaces', icon: '🔗', color: '#6366F1', desc: 'Páginas que quiero guardar', C: LinkMod }
 const FinMod: ComponentType<M> = ({ who }) => <Finanzas who={who} />
 export const VIDA: Record<Person, Mod[]> = {
   s: [
@@ -16,6 +19,7 @@ export const VIDA: Record<Person, Mod[]> = {
     { id: 'finanzas', name: 'Finanzas', icon: '💰', color: '#16A34A', desc: 'Solo tú las ves', C: FinMod, privateOnly: true },
     { id: 'fe', name: 'Fe', icon: '🙏', color: '#7B5CD6', desc: 'Devocional y oración', C: Fe },
     { id: 'taller', name: 'Taller', icon: '🎨', color: '#EC4899', desc: 'Lo que estás creando', C: Taller },
+    ENLACES,
   ],
   j: [
     { id: 'finanzas', name: 'Finanzas', icon: '💰', color: '#16A34A', desc: 'Cuentas, presupuesto, deudas', C: FinMod, privateOnly: true },
@@ -26,6 +30,7 @@ export const VIDA: Record<Person, Mod[]> = {
     { id: 'iglesia', name: 'Iglesia', icon: '⛪', color: '#7B5CD6', desc: 'Servicio y pendientes', C: Iglesia },
     { id: 'paddock', name: 'Paddock', icon: '🏁', color: '#E10600', desc: 'F1 y Barça', C: Paddock },
     { id: 'revision', name: 'Revisión', icon: '📝', color: '#0EA5E9', desc: 'Domingo: mi semana', C: Revision },
+    ENLACES,
   ],
 }
 

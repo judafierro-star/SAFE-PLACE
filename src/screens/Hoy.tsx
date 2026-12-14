@@ -1,3 +1,7 @@
+import { GPResult } from '../ui/GPResult'
+import { LevelBadge } from '../ui/LevelBadge'
+import { FeHoy, FraseDia } from '../ui/FeHoy'
+import { Mensajitos } from '../ui/Mensajitos'
 import { LegalCountdown } from '../ui/Legal'
 import { MiDia } from '../ui/MiDia'
 import { Pomodoro } from '../ui/Pomodoro'
@@ -36,7 +40,7 @@ function AgendaToday({ who }: { who: Person }) {
 const fmtDate = () => { const s = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1) }
 
 export function Hoy({ who, onNosotros }: { who: Person; onNosotros?: () => void }) {
-  return <>{onNosotros && <WallNotice who={who} onGo={onNosotros} />}{who === 'j' ? <HoyJuanda /> : <HoySaimar />}</>
+  return <>{onNosotros && <WallNotice who={who} onGo={onNosotros} />}<GPResult who={who} />{who === 'j' ? <HoyJuanda /> : <HoySaimar />}<LevelBadge who={who} /></>
 }
 
 function BalanceKpi() {
@@ -117,6 +121,8 @@ function HoyJuanda() {
       <h2 className="section-h">Hábitos de hoy</h2>
       <HabitList who="j" />
       <LegalCountdown />
+      <FeHoy who="j" />
+      <Mensajitos who="j" />
       <Pomodoro compact />
       <h2 className="section-h">Pregunta del día</h2>
       <Pregunta who="j" />
@@ -192,7 +198,10 @@ function HoySaimar() {
           <h2 className="section-h">Mis hábitos</h2>
           {me.total === 0 ? <EmptyCow>Hoy no tienes hábitos. ¡Día libre, mi niña!</EmptyCow> : <HabitList who="s" />}
         </Note>
+        <Mensajitos who="s" />
+        <FraseDia />
         <LegalCountdown />
+        <FeHoy who="s" />
         <Pomodoro compact />
         <MiDia who="s" />
         <Pregunta who="s" />

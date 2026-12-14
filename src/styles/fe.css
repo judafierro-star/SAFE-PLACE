@@ -1,0 +1,11 @@
+.fe-card { display: flex; flex-direction: column; gap: 10px; }
+.fe-verse { font-size: 1.05rem; line-height: 1.45; font-style: italic; margin: 0; }
+.fe-ref { font-weight: 700; font-size: .85rem; opacity: .75; }
+.fe-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fe-share { display: inline-flex; gap: 6px; align-items: center; font-size: .85rem; opacity: .85; }
+.fe-pray { font-weight: 600; }
+.fe-notice { padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+.fe-postit { background: #fff3a8; color: #3b3200; padding: 16px 18px; border-radius: 4px 4px 14px 4px; box-shadow: 0 6px 14px rgba(0,0,0,.18); transform: rotate(-1.2deg); display: flex; flex-direction: column; gap: 8px; }
+.fe-postit p { margin: 0; font-size: 1.05rem; line-height: 1.4; font-family: 'Segoe Print', 'Bradley Hand', cursive; white-space: pre-wrap; }
+.fe-postit small { opacity: .65; }
+.fe-frase { text-align: center; font-size: 1.1rem; line-height: 1.4; padding: 14px 8px; }

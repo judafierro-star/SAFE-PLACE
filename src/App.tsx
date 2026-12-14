@@ -1,3 +1,4 @@
+import { QuickAdd } from './ui/QuickAdd'
 import { useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
 import { useSession } from './auth/session'
@@ -81,6 +82,7 @@ export default function App() {
       <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />
       <ToastHost />
       {who === 's' && <LegalBanner />}
+      <QuickAdd who={who} />
     </div>
     </NavCtx.Provider>
   )
