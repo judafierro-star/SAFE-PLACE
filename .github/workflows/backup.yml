@@ -1,0 +1,35 @@
+name: Backup Firestore (cifrado)
+on:
+  schedule:
+    # Domingos 03:17 hora Colombia (UTC-5) = 08:17 UTC
+    - cron: '17 8 * * 0'
+  workflow_dispatch:
+concurrency: { group: backup, cancel-in-progress: false }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_KEYS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' && secrets.BACKUP_KEY != '' }}
+    steps:
+      - if: env.HAS_KEYS != 'true'
+        run: echo '::warning::FIREBASE_SERVICE_ACCOUNT o BACKUP_KEY faltan; se omite el respaldo'
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: env.HAS_KEYS == 'true'
+        run: npm ci
+      - if: env.HAS_KEYS == 'true'
+        run: npx tsx --import ./scripts/shim.mjs scripts/backup.ts --out safe-place-backup.enc
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-place-backup
+          path: safe-place-backup.enc
+          retention-days: 90
+          if-no-files-found: error
