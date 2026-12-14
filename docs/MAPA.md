@@ -14,11 +14,13 @@
 | 8 Push: FCM token per device (src/firebase/push.ts, items col "devices"), custom SW src/sw.ts (injectManifest), scheduler scripts/notify.ts + .github/workflows/notify.yml every 20 min, pure rules in src/logic/notify.ts, deep links ?go= | done |
 | Logo: pixel-art heart (public/logo.svg, 32x32 grid, crispEdges); icons regenerated from it; proposals in docs/logo-variants (pixel, neon) | done |
 
-## Next (agreed order)
-1. (hecho) Migración. Pendiente solo: que Juanda y Saimar importen el archivo cada uno en su dispositivo; config.survey/about de Saimar se usarán en el punto 3.
-2. Universidad private by default (decision 7) + weekly automatic Firestore backup via GitHub Actions.
-3. Revisar en el teléfono el bloque Alma (SVG recreados, mascotas por confirmar: Presley, Joy, Jessi, Sanemi en src/ui/alma/art.tsx). Luego Fe (rotating verse, "Oré por ti" + push, saved verses) and Saimar's home (20-question survey, phrase of the day, messages from Juanda).
-4. Juanda: pomodoro, quick-add +, Enlaces, level by points; GP result on Sunday.
-5. Extra push (comments, capsule ready, budget 80 %, tithe, low mood to Juanda) and Apple Calendar webcal subscription.
+## Hecho en dic 2026 (rama claude/friendly-pasteur-qsnddm)
+Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi día y choques de horario (logic/uni.ts); mascotas reales; Fe con pestañas Hoy/Devocional/Oración/Guardados, versículo del día, «Oré por ti» (col prayedfor), versículos (col verses); mensajitos de Juanda (col lovenotes) y frase del día; QuickAdd «+»; Enlaces (col links); nivel por puntos (logic/level.ts); resultado del GP domingo; push extra (respuestas, oré, presupuesto 80 %, diezmo, ánimo bajo); respaldo cifrado semanal (backup.yml, secreto BACKUP_KEY); calendario webcal (ical.yml, secretos ICAL_TOKEN_J/S; enlace en doc icallinks).
+
+## Next
+1. Cumpleaños de Sai: se trabaja en otra sesión (src/ui/Cumple.tsx sin montar).
+2. Crear secretos BACKUP_KEY, ICAL_TOKEN_J, ICAL_TOKEN_S y probar los workflows.
+3. Revisar en el teléfono y publicar a main.
+4. Pendiente opcional: push de reacciones (necesita timestamp en rx); «leído» de mensajitos solo por dispositivo.
 
 Notes: repo is public (unlimited Actions minutes). Firestore rules live in firestore.rules but are not deployed by CI. The service account key should be rotated (it was pasted in chat); the GitHub secret FIREBASE_SERVICE_ACCOUNT is used by deploy and notify workflows.
