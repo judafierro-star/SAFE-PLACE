@@ -116,7 +116,7 @@ export function warnings(events: Ev[], viewer: Person, t: string) {
 }
 
 /* ---------- Calendario de Apple (.ics) ---------- */
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
 const RR: Record<Repeat, string> = { '': '', w: 'FREQ=WEEKLY', w2: 'FREQ=WEEKLY;INTERVAL=2', m: 'FREQ=MONTHLY', y: 'FREQ=YEARLY' }
 export function toICS(evs: Ev[]) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'

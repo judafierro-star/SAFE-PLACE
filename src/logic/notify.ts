@@ -8,10 +8,35 @@ import { addDays, key } from './dates'
 import { habitsFor, isDone, valueOf, type Checks, type Habit } from './habits'
 import type { Post } from './posts'
 
-export interface Prefs { habits: boolean; agenda: boolean; muro: boolean; resumen: boolean; quietFrom: string; quietTo: string }
-export const DEFAULT_PREFS: Prefs = { habits: true, agenda: true, muro: true, resumen: true, quietFrom: '22:00', quietTo: '06:30' }
-export interface Note { who: Person; type: keyof Omit<Prefs, 'quietFrom' | 'quietTo'>; title: string; body: string; url: string; tag: string }
-export interface NotifyData { habits: Habit[]; events: Ev[]; posts: Post[]; checks: Checks; names: Record<Person, string>; since: string }
+export interface Prefs {
+  habits: boolean; agenda: boolean; muro: boolean; resumen: boolean
+  respuestas: boolean; ore: boolean; presupuesto: boolean; diezmo: boolean; animo: boolean
+  quietFrom: string; quietTo: string
+}
+export const DEFAULT_PREFS: Prefs = { habits: true, agenda: true, muro: true, resumen: true, respuestas: true, ore: true, presupuesto: true, diezmo: true, animo: true, quietFrom: '22:00', quietTo: '06:30' }
+export interface Note {
+  who: Person; type: keyof Omit<Prefs, 'quietFrom' | 'quietTo'>; title: string; body: string; url: string; tag: string
+  /** Si existe, el aviso se manda una sola vez: el envío guarda esta marca en meta/notify cuando se entrega. */
+  mark?: string
+}
+export interface PrayedFor { date: string; to: Person; by: Person; ts: number }
+export interface BudgetLite { by: Person; cat: string; amount: number }
+export interface TxLite { by: Person; type: string; cat: string; amount: number; date: string; note?: string }
+export interface NotifyData {
+  habits: Habit[]; events: Ev[]; posts: Post[]; checks: Checks; names: Record<Person, string>; since: string
+  prayed?: PrayedFor[]; budgets?: BudgetLite[]; txs?: TxLite[]
+  moods?: Record<string, { v: number }>
+  /** Marcas de avisos únicos ya enviados (meta/notify.marks). */
+  marks?: Record<string, unknown>
+}
+
+/** Días seguidos con ánimo 1-2 hasta `t` (o ayer si hoy aún no hay registro). Devuelve días y fecha de inicio de la racha. */
+export function lowStreak(moods: Record<string, { v: number }>, p: Person, t: string) {
+  let d = moods[`${t}_${p}`] ? t : addDays(t, -1), n = 0, start = ''
+  while (moods[`${d}_${p}`] && moods[`${d}_${p}`].v <= 2) { n++; start = d; d = addDays(d, -1) }
+  return { n, start }
+}
+const TITHE = /diezmo|ofrenda/i
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const at = (date: string, time: string) => { const [y, m, d] = date.split('-').map(Number); const [h, mi] = time.split(':').map(Number); return new Date(y, m - 1, d, h, mi) }
@@ -56,6 +81,37 @@ export function compute(d: NotifyData, now: Date, last: Date): Note[] {
       const f = fresh[fresh.length - 1]
       const what = f.sticker ? 'te mandó un sticker' : f.img ? 'subió una foto' : f.kind === 'reto' ? 'te puso un reto' : f.kind === 'gratitud' ? 'escribió una gratitud' : 'te dejó un mensaje'
       out.push({ who: p, type: 'muro', title: `💌 ${d.names[other(p)]} ${fresh.length > 1 ? `te dejó ${fresh.length} mensajes` : what}`, body: f.text?.slice(0, 120) || 'Toca para ver el muro', url: '/?go=nosotros', tag: `m-${f.id}` })
+    }
+    // Respuestas del otro a tus publicaciones
+    const newReplies = d.posts.filter(x => x.by === p).flatMap(x => (x.replies ?? []).filter(r => r.by === other(p) && r.ts > last.getTime() && r.ts <= now.getTime()).map(r => ({ x, r })))
+    if (newReplies.length) {
+      const { x, r } = newReplies[newReplies.length - 1]
+      out.push({ who: p, type: 'respuestas', title: `💬 ${d.names[other(p)]} ${newReplies.length > 1 ? `te respondió ${newReplies.length} veces` : 'te respondió'}`, body: r.text?.slice(0, 120) || 'Toca para ver el muro', url: '/?go=nosotros', tag: `rp-${x.id}-${r.ts}` })
+    }
+    // "Oré por ti"
+    const prayed = (d.prayed ?? []).filter(x => x.to === p && x.by !== p && x.ts > last.getTime() && x.ts <= now.getTime())
+    if (prayed.length) out.push({ who: p, type: 'ore', title: `${d.names[other(p)]} oró por ti hoy 🙏`, body: 'Dios te tiene en su corazón', url: '/?go=nosotros', tag: `pr-${t}-${other(p)}` })
+    // Presupuesto al 80 %, una vez por categoría y mes
+    const month = t.slice(0, 7)
+    for (const b of (d.budgets ?? []).filter(x => x.by === p && x.amount > 0)) {
+      const spent = (d.txs ?? []).filter(x => x.by === p && x.type === 'gasto' && x.cat === b.cat && x.date.startsWith(month)).reduce((a, x) => a + x.amount, 0)
+      const mark = `bud-${month}-${p}-${b.cat}`
+      if (spent >= b.amount * 0.8 && !d.marks?.[mark]) {
+        const pct = Math.round((spent / b.amount) * 100)
+        out.push({ who: p, type: 'presupuesto', title: `💸 ${b.cat}: ${pct}% del presupuesto`, body: pct >= 100 ? 'Ya superaste el presupuesto de este mes' : 'Vas al 80% o más de lo presupuestado este mes', url: '/?go=vida', tag: mark, mark })
+      }
+    }
+    // Diezmo: días 5 y 20 a las 9:00 si hay ingresos del mes y ningún diezmo/ofrenda
+    if ((t.endsWith('-05') || t.endsWith('-20')) && due(t, '09:00')) {
+      const mine = (d.txs ?? []).filter(x => x.by === p && x.date.startsWith(month))
+      if (mine.some(x => x.type === 'ingreso') && !mine.some(x => x.type === 'gasto' && (TITHE.test(x.cat) || TITHE.test(x.note ?? ''))))
+        out.push({ who: p, type: 'diezmo', title: '⛪ Diezmo y ofrendas', body: 'Este mes tienes ingresos y aún no registras tu diezmo', url: '/?go=vida', tag: `dz-${t}-${p}` })
+    }
+    // Ánimo bajo de Saimar → aviso a Juanda, una vez por racha
+    if (p === 'j' && d.moods) {
+      const { n, start } = lowStreak(d.moods, 's', t), mark = `mood-s-${start}`
+      if (n >= 2 && !d.marks?.[mark])
+        out.push({ who: 'j', type: 'animo', title: `💜 ${d.names.s} ha tenido días difíciles`, body: 'Escríbele, un mensaje tuyo ayuda', url: '/?go=nosotros', tag: mark, mark })
     }
     // Revisión del domingo (19:00) para Juanda
     if (p === 'j' && now.getDay() === 0 && due(t, '19:00')) out.push({ who: p, type: 'resumen', title: '📝 Revisión del domingo', body: '¿Cómo te fue esta semana? Tómate 5 minutos.', url: '/?go=vida', tag: `rev-${t}` })

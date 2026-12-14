@@ -28,10 +28,11 @@ async function main() {
   const doc = async (k: string, fb: any) => (await db.doc(`docs/${k}`).get()).data()?.v ?? fb
   const profiles = await doc('profiles', {}), settings = await doc('settings', {})
   const names = { j: profiles.j?.name ?? 'Juanda', s: profiles.s?.name ?? 'Saimar' } as Record<Person, string>
-  const notes = compute({ habits: col('habits'), events: col('events'), posts: col('posts'), checks: await doc('checks', {}), names, since: settings.since ?? '2024-12-14' }, now, last)
+  const notes = compute({ prayed: col('prayedfor'), budgets: items.filter(i => i.col === 'budgets').map(i => ({ ...i.data, by: i.by })), txs: items.filter(i => i.col === 'tx').map(i => ({ ...i.data, by: i.by })), moods: await doc('moods', {}), marks: meta?.marks ?? {}, habits: col('habits'), events: col('events'), posts: col('posts'), checks: await doc('checks', {}), names, since: settings.since ?? '2024-12-14' }, now, last)
 
   const devices = items.filter(i => i.col === 'devices').map(i => ({ ...(i.data as Device), who: i.by, docId: `devices~${i.data.id}` }))
   let sent = 0
+  const newMarks: Record<string, string> = {}
   for (const n of notes) {
     for (const dv of devices.filter(d => d.who === n.who)) {
       const prefs = { ...DEFAULT_PREFS, ...dv.prefs }
@@ -40,6 +41,7 @@ async function main() {
       try {
         await getMessaging().send({ token: dv.token, webpush: { headers: { Urgency: 'high', TTL: '7200' }, data: { title: n.title, body: n.body, url: n.url, tag: n.tag }, fcmOptions: { link: n.url } } })
         sent++
+        if (n.mark) newMarks[n.mark] = now.toISOString()
       } catch (e: any) {
         console.error('send failed', n.who, e.code)
         if (e.code === 'messaging/registration-token-not-registered' || e.code === 'messaging/invalid-argument') await db.doc(`items/${dv.docId}`).delete()
@@ -47,6 +49,6 @@ async function main() {
     }
   }
   console.log(`window ${last.toISOString()} → ${now.toISOString()}: ${notes.length} notes, ${sent} sent, ${devices.length} devices`)
-  if (!dry) await metaRef.set({ lastRun: now.toISOString(), at: FieldValue.serverTimestamp() })
+  if (!dry) await metaRef.set({ lastRun: now.toISOString(), at: FieldValue.serverTimestamp(), marks: { ...(meta?.marks ?? {}), ...newMarks } })
 }
 main().catch(e => { console.error(e); process.exit(1) })
