@@ -12,6 +12,7 @@
 | Migración: src/logic/migrate.ts (planMigration, ids `old-…`, idempotente), Más → Datos → Importar reconoce el JSON del artefacto viejo; cada persona importa solo lo suyo (reglas) | done (export generado desde la base del artefacto en migracion/, gitignored) |
 | Alma: Juanda parrilla de 5 luces + «¡Meta alcanzada!» (motor opcional, src/ui/alma); Saimar inicio en tablero de corcho, girasol/luna, saludos por hora, mascotas, vaquita; pregunta del día → muro; pomodoro para los dos (src/ui/Pomodoro.tsx); Nuestro árbol de un año (logic/tree.ts, doc 'tree'); alcancía cerdito + celebración; Universidad completa (logic/uni.ts, col 'unitasks', privada por defecto, modo estudio); Taller completo (Taller.tsx: proyectos, sorpresas, Pinterest 'pins', 'materials', 'palettes', reto semanal doc 'retos') | done (sin revisión visual aún) |
 | 8 Push: FCM token per device (src/firebase/push.ts, items col "devices"), custom SW src/sw.ts (injectManifest), scheduler scripts/notify.ts + .github/workflows/notify.yml every 20 min, pure rules in src/logic/notify.ts, deep links ?go= | done |
+| Logo: pixel-art heart (public/logo.svg, 32x32 grid, crispEdges); icons regenerated from it; proposals in docs/logo-variants (pixel, neon) | done |
 
 ## Next (agreed order)
 1. (hecho) Migración. Pendiente solo: que Juanda y Saimar importen el archivo cada uno en su dispositivo; config.survey/about de Saimar se usarán en el punto 3.
