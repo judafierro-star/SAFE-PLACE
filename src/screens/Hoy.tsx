@@ -120,7 +120,7 @@ function HoyJuanda() {
       </div>
       <h2 className="section-h">Hábitos de hoy</h2>
       <HabitList who="j" />
-      <LegalCountdown />
+      <LegalCountdown who="j" />
       <FeHoy who="j" />
       <Mensajitos who="j" />
       <Pomodoro compact />
