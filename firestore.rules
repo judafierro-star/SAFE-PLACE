@@ -7,10 +7,9 @@ service cloud.firestore {
         : {'ifIxg50o4aMvbx2t22sFUEW0cVT2': 'j', '9qMWj6I6iIU2mjA23A9OsdzqiYd2': 's'}.get(request.auth.uid, null);
     }
 
-    // Shared documents: profiles, settings, habit checks, moods, penalties, countdown.
+    // Shared documents (profiles, settings, checks, moods, tree, retos…): any simple lowercase key.
     match /docs/{key} {
-      allow read, write: if who() != null
-        && key in ['profiles', 'settings', 'checks', 'moods', 'penalties', 'countdown'];
+      allow read, write: if who() != null && key.matches('^[a-z]+$');
     }
 
     // Items of every collection. "privado" items are visible only to their author.
