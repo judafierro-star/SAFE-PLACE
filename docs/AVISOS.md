@@ -1,5 +1,12 @@
 # Avisos puntuales
 
+**Elegido (2026-12-22): reloj externo gratis.** cron-job.org llama cada 10 minutos (6:00 a 23:59, Bogotá) a
+`POST https://api.github.com/repos/judafierro-star/SAFE-PLACE/actions/workflows/notify.yml/dispatches` con cuerpo `{"ref":"main"}`
+y un token de GitHub limitado a este repositorio (Actions: lectura y escritura). El token vence: renovarlo en cron-job.org.
+El cron de `notify.yml` queda de respaldo.
+
+## Alternativa sin activar: función de Firebase (requiere Blaze)
+
 La función `avisos` (functions/src) revisa cada 5 minutos, de 6:00 a 23:59. `notify.yml` en GitHub queda de respaldo.
 
 Activarla (una sola vez):

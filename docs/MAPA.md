@@ -20,7 +20,7 @@ Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi
 ## Next
 1. Cumpleaños de Sai: se trabaja en otra sesión (src/ui/Cumple.tsx sin montar).
 2. Crear secretos BACKUP_KEY, ICAL_TOKEN_J, ICAL_TOKEN_S y probar los workflows.
-3. Avisos puntuales: función `avisos` lista (functions/src, workflow functions.yml); falta activarla: docs/AVISOS.md. notify.yml es el respaldo.
+3. Avisos puntuales: cron-job.org despierta notify.yml cada 10 min (docs/AVISOS.md). La función de Firebase `avisos` queda sin activar (requiere Blaze).
    Rendimiento: pantallas con lazy() en App.tsx y sync.ts cargado aparte; sync solo refresca colecciones que cambian; notify.ts lee solo las colecciones que usa.
 4. Pendiente opcional: push de reacciones (necesita timestamp en rx); «leído» de mensajitos solo por dispositivo.
 

@@ -9,5 +9,5 @@ import { sendDue } from '../functions/src/send'
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}')
 initializeApp({ credential: cert(sa), projectId: sa.project_id })
-sendDue(getFirestore(), getMessaging(), new Date(), { dry: process.argv.includes('--dry'), skipIfWithin: 12 })
+sendDue(getFirestore(), getMessaging(), new Date(), { dry: process.argv.includes('--dry'), skipIfWithin: 4 })
   .then(r => console.log(r)).catch(e => { console.error(e); process.exit(1) })
