@@ -1,0 +1,39 @@
+name: Avisos puntuales (función de Firebase)
+# Requiere el plan Blaze y permisos de la cuenta de servicio (ver docs/AVISOS.md).
+# La primera vez se lanza a mano; después se actualiza sola cuando cambia la lógica de avisos.
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'src/logic/**', 'scripts/shim.mjs', '.github/workflows/functions.yml']
+  workflow_dispatch:
+concurrency: { group: functions, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      P: safe-place-d8586
+      FIREBASE_CLI: npx -y firebase-tools@16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:functions && npm ci --prefix functions
+      - name: Credenciales
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: ¿Ya está activada?
+        id: on
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || $FIREBASE_CLI functions:list --project $P 2>/dev/null | grep -q avisos; then echo "yes=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::La función de avisos aún no está activada (docs/AVISOS.md). No se publica."; fi
+      - if: steps.on.outputs.yes == '1'
+        run: $FIREBASE_CLI deploy --only functions --project $P --non-interactive --force
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

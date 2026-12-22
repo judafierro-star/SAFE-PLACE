@@ -1,0 +1,41 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts' } }))
+import { sendDue } from '../functions/src/send'
+
+const D = (s: string) => new Date(s + ':00')
+let docs: Record<string, any>, reads: number
+const snap = (l: [string, any][]) => { reads += l.length; return { docs: l.map(([id, x]) => ({ id: id.slice(6), data: () => x })) } }
+const db: any = {
+  doc: (p: string) => ({ get: async () => ({ data: () => docs[p] }), set: async (v: any) => { docs[p] = v }, delete: async () => { delete docs[p] } }),
+  collection: () => ({ where: (f: string, _: string, v: any) => ({ get: async () => snap(Object.entries(docs).filter(([k, x]) => k.startsWith('items/') && (f === 'col' ? v.includes(x.col) : x.data.updated > v))) }) }),
+}
+const put = (col: string, id: string, by: string, data: any) => { docs[`items/${col}~${id}`] = { col, by, vis: 'compartido', data: { id, by, vis: 'compartido', ts: 0, updated: 0, ...data } } }
+const send = vi.fn(async (_: any) => 'ok'), titles = () => send.mock.calls.map(c => c[0].webpush.data.title)
+const run = (now: string, opt = {}) => sendDue(db, { send } as any, D(now), opt)
+const post = (id: string, at: string, x = {}) => put('posts', id, 's', { kind: 'mensaje', text: 'Hola', rx: {}, replies: [], seen: {}, ts: D(at).getTime(), updated: D(at).getTime(), ...x })
+
+beforeEach(() => {
+  docs = { 'meta/notify': { lastRun: D('2026-12-10T10:00').toISOString() } }; reads = 0; send.mockReset(); send.mockResolvedValue('ok')
+  put('devices', 'd1', 'j', { token: 't1' })
+})
+it('sends a new message once and reads only recent posts', async () => {
+  for (let i = 0; i < 50; i++) post('old' + i, '2026-11-01T10:00')
+  post('new', '2026-12-10T10:03')
+  await run('2026-12-10T10:05'); await run('2026-12-10T10:10')
+  expect(titles()).toEqual(['💌 Saimar te dejó un mensaje']); expect(reads).toBeLessThan(6)
+})
+it('keeps night messages for the morning, including surprises for today', async () => {
+  docs['meta/notify'].lastRun = D('2026-12-10T21:55').toISOString()
+  post('n', '2026-12-10T23:00'); post('gift', '2026-12-01T10:00', { until: '2026-12-11' })
+  expect(await run('2026-12-10T23:05')).toContain('quiet'); expect(send).not.toHaveBeenCalled()
+  await run('2026-12-11T06:30'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
+  await run('2026-12-11T07:00'); expect(titles()).toContain('🎁 Tienes una sorpresa')
+})
+it('backup run steps aside when the function already checked', async () => {
+  post('new', '2026-12-10T10:03')
+  expect(await run('2026-12-10T10:05', { skipIfWithin: 12 })).toContain('recently'); expect(send).not.toHaveBeenCalled()
+})
+it('removes a device whose token expired', async () => {
+  post('new', '2026-12-10T10:03'); send.mockRejectedValue({ code: 'messaging/registration-token-not-registered' })
+  await run('2026-12-10T10:05'); expect(docs['items/devices~d1']).toBeUndefined()
+})
