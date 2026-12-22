@@ -4,6 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
+  // Firebase y React van aparte: casi nunca cambian y el teléfono no los vuelve a bajar en cada versión.
+  build: { chunkSizeWarningLimit: 600, rolldownOptions: { output: { codeSplitting: { groups: [
+    { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+  ] } } } },
   plugins: [
     react(),
     VitePWA({

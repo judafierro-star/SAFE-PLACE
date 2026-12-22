@@ -18,7 +18,7 @@ export function openLegalBanner() { forced = true; emit() }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const seen = () => { try { return localStorage.getItem(KEY) === DAY } catch { return false } }
 
-export function LegalCountdown() {
+export function LegalCountdown({ who = 's' }: { who?: 'j' | 's' }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   const d = new Date(now)
@@ -34,7 +34,7 @@ export function LegalCountdown() {
       {isDay ? <span className="lg-open">¡Hoy es el día! Toca para celebrar</span> : (
         <div className="lg-grid">{parts.map(([n, l]) => <span key={l}><b>{String(n).padStart(2, '0')}</b><small>{l}</small></span>)}</div>
       )}
-      <span className="lg-play">{isDay ? '¡Ya eres legal!' : 'Falta poquito para que seas legal 🌻'}</span>
+      <span className="lg-play">{who === 'j' ? (isDay ? '¡Hoy cumple 18 Sai! 🎉' : 'Falta poquito para el cumple 18 de Sai 🌻') : isDay ? '¡Ya eres legal!' : 'Falta poquito para que seas legal 🌻'}</span>
     </button>
   )
 }

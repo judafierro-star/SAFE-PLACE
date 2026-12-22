@@ -1,22 +1,38 @@
-import { useEffect, useState } from 'react'
+import { QuickAdd } from './ui/QuickAdd'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
 import { useSession } from './auth/session'
 import { useSettings } from './data/settings'
 import { Chooser } from './screens/Chooser'
 import { Hoy } from './screens/Hoy'
-import { Maestro } from './screens/Maestro'
-import { Mas } from './screens/Mas'
-import { Nosotros } from './screens/nosotros/Nosotros'
-import { JuntosPage } from './screens/juntos/Juntos'
-import { MiVida, VidaPage } from './screens/vida/MiVida'
 import { unseenCount, usePosts } from './logic/posts'
 import { ToastHost } from './ui/kit'
 import { TabBar, type Tab } from './ui/TabBar'
 import { NavCtx, type Page } from './ui/nav'
-import { Carrera } from './screens/carrera/Carrera'
-import { Trofeos } from './screens/carrera/Trofeos'
-import { Habitos } from './screens/habits/Habitos'
-import { Agenda } from './screens/agenda/Agenda'
+
+// Cada pantalla se descarga aparte; todas se adelantan cuando la app está quieta.
+const load = {
+  maestro: () => import('./screens/Maestro'),
+  mas: () => import('./screens/Mas'),
+  nosotros: () => import('./screens/nosotros/Nosotros'),
+  juntos: () => import('./screens/juntos/Juntos'),
+  vida: () => import('./screens/vida/MiVida'),
+  carrera: () => import('./screens/carrera/Carrera'),
+  trofeos: () => import('./screens/carrera/Trofeos'),
+  habitos: () => import('./screens/habits/Habitos'),
+  agenda: () => import('./screens/agenda/Agenda'),
+}
+const Maestro = lazy(() => load.maestro().then(m => ({ default: m.Maestro })))
+const Mas = lazy(() => load.mas().then(m => ({ default: m.Mas })))
+const Nosotros = lazy(() => load.nosotros().then(m => ({ default: m.Nosotros })))
+const JuntosPage = lazy(() => load.juntos().then(m => ({ default: m.JuntosPage })))
+const MiVida = lazy(() => load.vida().then(m => ({ default: m.MiVida })))
+const VidaPage = lazy(() => load.vida().then(m => ({ default: m.VidaPage })))
+const Carrera = lazy(() => load.carrera().then(m => ({ default: m.Carrera })))
+const Trofeos = lazy(() => load.trofeos().then(m => ({ default: m.Trofeos })))
+const Habitos = lazy(() => load.habitos().then(m => ({ default: m.Habitos })))
+const Agenda = lazy(() => load.agenda().then(m => ({ default: m.Agenda })))
+setTimeout(() => { for (const f of Object.values(load)) f().catch(() => {}) }, 2500)
 
 const TABS: Tab[] = ['hoy', 'agenda', 'nosotros', 'vida', 'mas']
 let pendingGo = new URLSearchParams(location.search).get('go') as Tab | null
@@ -61,12 +77,12 @@ export default function App() {
   }, [])
 
   if (!who) return <div className="app"><Chooser /><ToastHost /></div>
-  if (who === 'm') return <div className="app"><Maestro /><ToastHost /></div>
+  if (who === 'm') return <div className="app"><Suspense><Maestro /></Suspense><ToastHost /></div>
 
   return (
     <NavCtx.Provider value={nav}>
     <div className="app">
-      <main className="screen">
+      <main className="screen"><Suspense>
         {page === 'carrera' && <Carrera who={who} />}
         {page === 'trofeos' && <Trofeos who={who} />}
         {page === 'habitos' && <Habitos who={who} />}
@@ -77,10 +93,11 @@ export default function App() {
         {!page && tab === 'nosotros' && <Nosotros who={who} />}
         {!page && tab === 'vida' && <MiVida who={who} />}
         {!page && tab === 'mas' && <Mas who={who} />}
-      </main>
+      </Suspense></main>
       <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />
       <ToastHost />
       {who === 's' && <LegalBanner />}
+      {!page && tab === 'hoy' && <QuickAdd who={who} />}
     </div>
     </NavCtx.Provider>
   )

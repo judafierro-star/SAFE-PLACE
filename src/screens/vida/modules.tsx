@@ -8,6 +8,7 @@ import { dayScore, gp, useChecks, useHabits } from '../../logic/habits'
 import { monthSummary, money, type Tx } from '../../logic/finance'
 import { Section, toast } from '../../ui/kit'
 import { Pomodoro } from '../../ui/Pomodoro'
+import { FeHoy } from '../../ui/FeHoy'
 import { FormSheet } from '../juntos/Form'
 import { ListModule, type ListCfg } from './ListModule'
 
@@ -255,15 +256,23 @@ const devoCfg: ListCfg<Devo> = {
   title: d => d.passage, sub: d => `${short(d.date)}${d.note ? ' · ' + d.note : ''}`, icon: () => '📖',
   sort: (a, b) => b.date.localeCompare(a.date), defaults: () => ({ date: today() }),
 }
+interface SavedVerse extends Base { ref: string; text: string }
+const verseCfg: ListCfg<SavedVerse> = {
+  col: 'verses', addLabel: 'Versículo propio', empty: 'Guarda versículos desde la pestaña Hoy',
+  fields: [{ k: 'ref', label: 'Cita', type: 'text', req: true, ph: 'Salmo 23:1' }, { k: 'text', label: 'Texto', type: 'area', req: true }],
+  title: v => v.ref, sub: v => v.text, icon: () => '📖', shared: false,
+}
 export function Fe({ who, owner }: M) {
-  const [tab, setTab] = useState<'dev' | 'ora'>('dev')
+  const [tab, setTab] = useState<'hoy' | 'dev' | 'ora' | 'gua'>('hoy')
+  const tabs: [typeof tab, string][] = [['hoy', 'Hoy'], ['dev', 'Devocional'], ['ora', 'Oración'], ['gua', 'Guardados']]
   return <>
-    <div className="segmented" style={{ marginBottom: 12 }}><button aria-pressed={tab === 'dev'} onClick={() => setTab('dev')}>Devocional</button><button aria-pressed={tab === 'ora'} onClick={() => setTab('ora')}>Oración</button></div>
-    {tab === 'dev' ? <ListModule cfg={devoCfg} who={who} owner={owner} header={items => {
+    <div className="segmented" style={{ marginBottom: 12 }}>{tabs.map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab === 'hoy' ? (who === owner ? <FeHoy who={who} /> : <div className="card det">El versículo del día es de cada quien. Mira la pestaña Guardados.</div>)
+      : tab === 'dev' ? <ListModule cfg={devoCfg} who={who} owner={owner} header={items => {
       const set = new Set(items.map(i => i.date)); let n = 0; for (let d = set.has(today()) ? today() : addDays(today(), -1); set.has(d); d = addDays(d, -1)) n++
       const month = items.filter(i => i.date.startsWith(today().slice(0, 7))).length
       return <div className="grid2"><div className="card"><span className="kpi-l">Racha</span><b className="num" style={{ fontSize: 28 }}>{n} 🔥</b></div><div className="card"><span className="kpi-l">Este mes</span><b className="num" style={{ fontSize: 28 }}>{month} 📖</b></div></div>
-    }} /> : <ListModule cfg={prayerCfg} who={who} owner={owner} />}
+    }} /> : tab === 'ora' ? <ListModule cfg={prayerCfg} who={who} owner={owner} /> : <ListModule cfg={verseCfg} who={who} owner={owner} />}
   </>
 }
 

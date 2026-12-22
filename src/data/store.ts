@@ -25,12 +25,25 @@ function read<T>(key: string, fallback: T): T {
 /** Escucha de escrituras locales (la usa la sincronizacion con Firestore). */
 type RemoteHook = (key: string, value: unknown, prev: unknown) => void
 let remoteHook: RemoteHook | null = null
-export function setRemoteHook(h: RemoteHook | null) { remoteHook = h }
+/** Cambios hechos antes de que la nube esté lista (al abrir la app): se envían al conectar. */
+let pending: Map<string, { value: unknown; prev: unknown }> | null = new Map()
+export function setRemoteHook(h: RemoteHook | null) {
+  remoteHook = h
+  if (!h) { pending ??= new Map(); return }
+  const queued = pending; pending = null
+  queued?.forEach((p, key) => h(key, p.value, p.prev))
+}
+/** Sin cuenta conectada no hay a quién enviar: no se acumulan cambios. */
+export function dropPending() { pending = null }
 
 function write<T>(key: string, value: T, fromRemote = false) {
-  const prev = cache.has(key) ? cache.get(key) : undefined
+  const prev = read<unknown>(key, undefined)
+  if (fromRemote && prev !== undefined && JSON.stringify(prev) === JSON.stringify(value)) return // nada nuevo: no redibujar
   cache.set(key, value)
-  if (!fromRemote) remoteHook?.(key, value, prev)
+  if (!fromRemote) {
+    if (remoteHook) remoteHook(key, value, prev)
+    else pending?.set(key, { value, prev: pending.has(key) ? pending.get(key)!.prev : prev })
+  }
   try { localStorage.setItem(PREFIX + key, JSON.stringify(value)) } catch { /* sin espacio */ }
   listeners.get(key)?.forEach(l => l())
 }

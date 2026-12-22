@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useList } from '../data/store'
-import type { Person } from '../data/types'
+import type { Base, Person } from '../data/types'
 import { enablePush, isIOS, isStandalone, pushState, savePrefs, testLocal, type Device } from '../firebase/push'
 import { useFbUser } from '../firebase/app'
 import { DEFAULT_PREFS, type Prefs } from '../logic/notify'
+import { webcalUrl } from '../logic/ical'
 import { Section, toast } from '../ui/kit'
 
 const TYPES: [keyof Prefs, string, string][] = [
@@ -11,7 +12,28 @@ const TYPES: [keyof Prefs, string, string][] = [
   ['habits', 'Hábitos', 'A la hora que pusiste en cada hábito'],
   ['agenda', 'Agenda', '30 minutos antes de cada evento'],
   ['resumen', 'Resumen de la mañana', 'A las 7:00, tu día y lo que viene'],
+  ['respuestas', 'Respuestas en el muro', 'Cuando el otro responde a tus publicaciones'],
+  ['ore', 'Oraron por ti', 'Cuando el otro marca que oró por ti 🙏'],
+  ['presupuesto', 'Presupuesto', 'Al llegar al 80% de una categoría'],
+  ['diezmo', 'Diezmo', 'Recordatorio los días 5 y 20 si no lo has registrado'],
+  ['animo', 'Ánimo del otro', 'Si lleva varios días difíciles (sin detalles)'],
 ]
+
+export function CalendarioSection({ who }: { who: Person }) {
+  const links = useList<Base & { token: string }>('icallinks')
+  const url = webcalUrl(links.find(l => l.by === who)?.token || '')
+  if (!url) return null
+  return (
+    <Section title="Calendario en el iPhone" footer="Se actualiza solo cada pocas horas. Incluye tus eventos, los de juntos y los compartidos del otro. No compartas el enlace: también lleva tus eventos privados.">
+      <div className="group">
+        <div className="row"><span className="grow">Ajustes → Calendario → Cuentas → Añadir cuenta → Otra → Añadir calendario suscrito, y pega el enlace.</span></div>
+          <div className="row"><span className="grow det" style={{ wordBreak: 'break-all' }}>{url}</span></div>
+          <button className="row" onClick={() => { navigator.clipboard?.writeText(url).then(() => toast('Enlace copiado'), () => toast('No se pudo copiar')) }}><span className="grow" style={{ color: 'var(--accent)' }}>Copiar enlace</span></button>
+          <a className="row" href={url}><span className="grow" style={{ color: 'var(--accent)' }}>Suscribirme ahora</span></a>
+      </div>
+    </Section>
+  )
+}
 
 export function NotificacionesSection({ who }: { who: Person }) {
   const u = useFbUser()
@@ -28,11 +50,11 @@ export function NotificacionesSection({ who }: { who: Person }) {
     setPerm(pushState()); setBusy(false)
   }
 
-  let footer = 'Llegan aunque la app esté cerrada. Se revisan cada 20 minutos.'
+  let footer = 'Llegan aunque la app esté cerrada. Pueden tardar: el servicio gratuito que las envía a veces pasa horas sin revisar.'
   if (isIOS() && !isStandalone()) footer = 'En iPhone primero agrega Safe Place a la pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde el ícono.'
   else if (!u) footer = 'Entra con Google (arriba) para recibir notificaciones.'
 
-  return (
+  return (<>
     <Section title="Notificaciones" footer={footer}>
       <div className="group">
         {!on ? (
@@ -52,5 +74,6 @@ export function NotificacionesSection({ who }: { who: Person }) {
         </>}
       </div>
     </Section>
-  )
+    <CalendarioSection who={who} />
+  </>)
 }

@@ -1,0 +1,40 @@
+name: Calendario webcal
+# Genera dist/cal/<token>.ics por persona y despliega solo el Hosting (cada 6 h).
+# Secretos: FIREBASE_SERVICE_ACCOUNT, ICAL_TOKEN_J, ICAL_TOKEN_S (tokens aleatorios largos).
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+concurrency: { group: ical, cancel-in-progress: false }
+jobs:
+  ical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Bogota
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' && secrets.ICAL_TOKEN_J != '' && secrets.ICAL_TOKEN_S != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo '::warning::Faltan secretos (FIREBASE_SERVICE_ACCOUNT, ICAL_TOKEN_J, ICAL_TOKEN_S); no se despliega'
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: env.HAS_KEY == 'true'
+        run: npm ci
+      - if: env.HAS_KEY == 'true'
+        run: npm run build
+      - if: env.HAS_KEY == 'true'
+        run: npx tsx --import ./scripts/shim.mjs scripts/ical.ts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ICAL_TOKEN_J: ${{ secrets.ICAL_TOKEN_J }}
+          ICAL_TOKEN_S: ${{ secrets.ICAL_TOKEN_S }}
+      - if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: safe-place-d8586
+          channelId: live

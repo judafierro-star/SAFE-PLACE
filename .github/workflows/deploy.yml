@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      HAS_ICAL: ${{ secrets.ICAL_TOKEN_J != '' && secrets.ICAL_TOKEN_S != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +20,13 @@ jobs:
         run: node scripts/deploy-rules.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      # Calendarios webcal: se regeneran en cada despliegue para no borrarlos (ver ical.yml).
+      - if: env.HAS_KEY == 'true' && env.HAS_ICAL == 'true'
+        run: TZ=America/Bogota npx tsx --import ./scripts/shim.mjs scripts/ical.ts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ICAL_TOKEN_J: ${{ secrets.ICAL_TOKEN_J }}
+          ICAL_TOKEN_S: ${{ secrets.ICAL_TOKEN_S }}
       - if: env.HAS_KEY != 'true'
         run: echo '::warning::FIREBASE_SERVICE_ACCOUNT secret missing; skipping deploy'
       - if: env.HAS_KEY == 'true'
