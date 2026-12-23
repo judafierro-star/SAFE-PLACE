@@ -17,7 +17,7 @@ self.addEventListener('push', e => {
   try { p = e.data?.json() ?? {} } catch { p = { body: e.data?.text() } }
   const d = p.data ?? p.notification ?? p
   e.waitUntil(self.registration.showNotification(d.title || 'Safe Place', {
-    body: d.body || '', tag: d.tag, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/' },
+    body: d.body || '', tag: d.tag, icon: '/icon-v2-192.png', badge: '/icon-v2-192.png', data: { url: d.url || '/' },
   }))
 })
 

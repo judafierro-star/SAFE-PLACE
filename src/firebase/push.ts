@@ -35,5 +35,5 @@ export function savePrefs(who: Person, prefs: Prefs) {
 /** Notificación local para comprobar que el permiso funciona. */
 export async function testLocal() {
   const reg = await navigator.serviceWorker.ready
-  await reg.showNotification('Safe Place 🔔', { body: 'Así te llegarán los avisos', icon: '/icon-192.png', tag: 'test' })
+  await reg.showNotification('Safe Place 🔔', { body: 'Así te llegarán los avisos', icon: '/icon-v2-192.png', tag: 'test' })
 }

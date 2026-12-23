@@ -24,4 +24,6 @@ Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi
    Rendimiento: pantallas con lazy() en App.tsx y sync.ts cargado aparte; sync solo refresca colecciones que cambian; notify.ts lee solo las colecciones que usa.
 4. Pendiente opcional: push de reacciones (necesita timestamp en rx); «leído» de mensajitos solo por dispositivo.
 
+Íconos: si cambia public/logo.svg, regenerar los PNG icon-v2-* y subir el número (v3…) en index.html, vite.config.ts, sw.ts y push.ts; revisar la imagen antes de publicar.
+
 Notes: repo is public (unlimited Actions minutes). Firestore rules live in firestore.rules and are deployed by deploy.yml. The service account key should be rotated (it was pasted in chat); the GitHub secret FIREBASE_SERVICE_ACCOUNT is used by deploy and notify workflows.

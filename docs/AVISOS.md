@@ -15,3 +15,7 @@ Activarla (una sola vez):
 3. GitHub → **Actions** → «Avisos puntuales (función de Firebase)» → **Run workflow**.
 
 Desde ahí se actualiza sola con cada cambio de la lógica de avisos.
+
+## Estado del reloj (2026-12-23)
+Pausado por el usuario: la prueba en cron-job.org daba 404. GitHub responde 404 si el método es GET: revisar que
+en Avanzado → Método de solicitud diga POST y que se haya guardado. No ha llegado ninguna llamada `workflow_dispatch`.
