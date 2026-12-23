@@ -36,3 +36,13 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: safe-place-d8586
           channelId: live
+      # Dirección bonita (misma app, misma base). La anterior sigue funcionando.
+      - if: env.HAS_KEY == 'true'
+        name: Publicar en nuestro-safeplace.web.app
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          node scripts/site.mjs nuestro-safeplace
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools@16 deploy --only hosting --config firebase.site.json --project safe-place-d8586 --non-interactive

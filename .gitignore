@@ -6,3 +6,4 @@ shots
 .firebase
 migracion/
 functions/lib
+firebase.site.json

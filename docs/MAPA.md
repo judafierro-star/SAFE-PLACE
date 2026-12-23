@@ -26,4 +26,6 @@ Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi
 
 Íconos: si cambia public/logo.svg, regenerar los PNG icon-v2-* y subir el número (v3…) en index.html, vite.config.ts, sw.ts y push.ts; revisar la imagen antes de publicar.
 
+Dirección: https://nuestro-safeplace.web.app (sitio adicional; scripts/site.mjs + deploy.yml). La antigua safe-place-d8586.web.app sirve la misma app; cada dirección guarda sus datos locales aparte.
+
 Notes: repo is public (unlimited Actions minutes). Firestore rules live in firestore.rules and are deployed by deploy.yml. The service account key should be rotated (it was pasted in chat); the GitHub secret FIREBASE_SERVICE_ACCOUNT is used by deploy and notify workflows.
