@@ -3,7 +3,7 @@ import { uid, useList } from '../../data/store'
 import { cloudWho, dropPic, readPic, saveCards, savePic, watchCards } from '../../firebase/gift'
 import { onSyncStatus } from '../../firebase/sync'
 import { shrinkImage } from '../../logic/posts'
-import { DAY, ZONES, atOf, byTime, chapters, fromTemplate, hourLabel, isReady, metaOf, youtubeId, type Card, type GiftLog, type Pic } from '../../logic/regalo'
+import { DAY, ZONES, atOf, byTime, chapters, fromTemplate, guideFor, hourLabel, isOldLayout, isReady, metaOf, relayout, youtubeId, type Card, type GiftLog, type Pic } from '../../logic/regalo'
 import { Section, Sheet, toast } from '../../ui/kit'
 import { PageHead } from '../../ui/PageHead'
 import { Calendario, type Source } from './Calendario'
@@ -41,6 +41,7 @@ export function Editor() {
           <button className="row" disabled={!ready} onClick={() => setView(true)}><span className="grow" style={{ color: ready ? 'var(--accent)' : 'var(--label3)' }}>{ready ? 'Abrir vista previa' : 'Llena una casilla para ver la vista previa'}</span></button>
         </div>
       </Section>
+      {isOldLayout(cards) && <button className="btn filled block" style={{ marginTop: 16 }} onClick={() => { const n = relayout(cards, off); saveCards(n, n, off).then(() => toast('Distribución nueva lista')).catch(oops) }}>Usar la distribución nueva</button>}
       {chapters(cards).map(g => <Section key={g.ch} title={g.ch}>
         <div className="group">{g.cards.map(c => (
           <button key={c.id} className="row" onClick={() => setEdit(c)}>
@@ -116,6 +117,7 @@ function Hoja({ card, all, off, onClose }: { card: Card; all: Card[]; off: numbe
   return (
     <Sheet title={isNew ? 'Nueva casilla' : 'Casilla'} onClose={close} action={<button className="btn plain" style={{ fontWeight: 600 }} disabled={!!busy || !c.title.trim() || !c.date || !c.time} onClick={save}>Guardar</button>}>
       {busy && <p className="section-f" role="status">{busy}</p>}
+      {guideFor(c.title) && <p className="section-f" style={{ marginBottom: 12 }}>💡 {guideFor(c.title)}</p>}
       <div className="group">
         <label className="row"><span className="grow">Título</span><input className="field" value={c.title} onChange={e => set({ title: e.target.value })} /></label>
         <label className="row"><span className="grow">Capítulo</span><input className="field" list="rg-chs" value={c.ch} onChange={e => set({ ch: e.target.value })} /></label>

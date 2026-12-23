@@ -49,28 +49,34 @@ export function youtubeId(url: string) {
   return /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/.exec(url)?.[1] ?? ''
 }
 
-type T = [ch: string, time: string, icon: string, title: string, hint: string, coupon?: boolean]
-/** Punto de partida editable. Genérico a propósito. */
+type T = [ch: string, time: string, icon: string, title: string, hint: string, guide: string, coupon?: boolean]
+/** Punto de partida editable. Genérico a propósito: nada personal en el código. */
 export const TEMPLATE: T[] = [
-  ['Ya eres legal', '00:01', '💜', 'Mi mensaje', 'Lo primero de tu día'],
-  ['Ya eres legal', '00:01', '💌', 'Mi carta', 'Para leer despacito'],
-  ['Ya eres legal', '00:01', '🎟️', 'Tu primer cupón', 'Vale por algo rico', true],
-  ['De dónde vengo', '07:00', '🏡', 'Papá y mamá', 'Quienes te vieron primero'],
-  ['De dónde vengo', '07:00', '👯', 'Tu hermana', 'Tu cómplice'],
-  ['Mi niña chiquita', '10:00', '🧸', 'Cuando eras chiquita', 'Mira esos cachetes'],
-  ['Mi niña chiquita', '10:00', '🩰', 'La bailarina', 'Ponte de puntitas'],
-  ['Mi niña chiquita', '10:00', '🌱', 'Carta para tu niña', 'Ella siempre va a estar'],
-  ['Mis primeras veces', '13:00', '👣', 'Tus primeras veces', 'Paso a paso'],
-  ['Mis primeras veces', '13:00', '📸', 'Tu recorrido', 'Año por año'],
-  ['Mis primeras veces', '13:00', '🎟️', 'Otro cupón', 'Vale por un plan', true],
-  ['Mi gente', '16:00', '✈️', 'Desde lejos', 'Cruzó el mar para llegar'],
-  ['Mi gente', '16:00', '🫶', 'Tus amigos', 'Los de siempre'],
-  ['Mi gente', '16:00', '🌻', 'Más gente que te quiere', 'Y son muchos'],
-  ['Todo lo que has logrado', '18:00', '🎓', 'Tu esfuerzo en la U', 'Mira todo lo que pudiste'],
-  ['Todo lo que has logrado', '18:00', '⭐', 'Lo que admiramos de ti', 'Créetelo'],
-  ['Lo que viene', '20:00', '🎬', 'Mi video', 'El cierre'],
-  ['Lo que viene', '20:00', '🎟️', 'Cupones para los dos', 'Para el año que empieza', true],
+  ['Ya eres legal', '00:01', '💜', 'Mi mensaje', 'Lo primero de tu día', 'Corto, 3 o 4 líneas: felicítala y cuéntale que hoy se abre algo cada cierto tiempo.'],
+  ['Ya eres legal', '00:01', '💌', 'Mi carta', 'Para leer despacito', 'Un recuerdo, algo que admiras de ella y algo que quieres vivir juntos.'],
+  ['Ya eres legal', '00:01', '🎟️', 'Tu primer cupón', 'Vale por algo rico', 'Algo fácil de cumplir hoy mismo, aunque estén lejos.', true],
+  ['De dónde vengo', '07:00', '🏡', 'El día que naciste', 'Quienes te vieron primero', 'Video o audio de sus papás y una foto de bebé.'],
+  ['De dónde vengo', '07:00', '🌎', 'Tu nombre y tu tierra', 'Todo tiene un porqué', 'Por qué la llamaron así, su comida y sus costumbres.'],
+  ['De dónde vengo', '07:00', '👯', 'Tu hermana', 'Tu cómplice', 'Video con una anécdota que solo ellas sepan.'],
+  ['Mi niña chiquita', '10:00', '🧸', 'Tus fotos, año por año', 'Mira esos cachetes', 'De 8 a 12 fotos en orden, cada una con su año.'],
+  ['Mi niña chiquita', '10:00', '🩰', 'La bailarina', 'Ponte de puntitas', 'Fotos de danza, sus zapatillas y una frase de quien la vio bailar.'],
+  ['Mi niña chiquita', '10:00', '🌱', 'Carta a tu niña', 'Ella siempre va a estar', 'Háblale a la niña que fue: qué le gustaría saber de quien es hoy.'],
+  ['Lo que me hace yo', '13:00', '🐾', 'Tus cosas favoritas', 'Tu mundo de todos los días', 'Fotos de sus mascotas, su comida, sus colores. Que sea divertida.'],
+  ['Lo que me hace yo', '13:00', '🎧', 'Tu música', 'Dale play', 'Enlace de una playlist en Video y una frase por canción en Mensaje.'],
+  ['Lo que me hace yo', '13:00', '🙏', 'Tu fe', 'Lo que te sostiene', 'Su versículo leído en voz alta por alguien que ama, o una oración.'],
+  ['Mi gente', '16:00', '✈️', 'Desde lejos', 'Cruzó el mar para llegar', 'Video de quienes viven en otro país.'],
+  ['Mi gente', '16:00', '🫶', 'Tus amigos', 'Los de siempre', 'Un solo video con todos, o el mejor aquí y los demás en otras casillas.'],
+  ['Lo que he logrado', '18:00', '🎓', 'Todo lo que superaste', 'Mira todo lo que pudiste', 'La U y sus procesos, contados desde el orgullo.'],
+  ['Lo que he logrado', '18:00', '⭐', '18 razones para admirarte', 'Créetelo', 'Una frase por persona, con su nombre. Numéralas del 1 al 18.'],
+  ['Lo que viene', '20:00', '🎬', 'Mi video', 'El cierre', 'Un minuto mirando a la cámara. Imperfecto está bien.'],
+  ['Lo que viene', '20:00', '🎟️', 'Cupones para los dos', 'Para el año que empieza', 'Un plan para el próximo año. Invítala a escribir aquí abajo una carta a la Sai de 25.', true],
 ]
-export const fromTemplate = (off: number): Card[] => TEMPLATE.map(([ch, time, icon, title, hint, coupon], i) => ({
+/** Títulos de la primera distribución que ya no se usan. */
+const OLD = ['Papá y mamá', 'Cuando eras chiquita', 'Carta para tu niña', 'Tus primeras veces', 'Tu recorrido', 'Otro cupón', 'Más gente que te quiere', 'Tu esfuerzo en la U', 'Lo que admiramos de ti']
+export const guideFor = (title: string) => TEMPLATE.find(t => t[3] === title)?.[5] ?? ''
+export const isOldLayout = (cards: Card[]) => cards.some(c => !isReady(c) && OLD.includes(c.title))
+/** Pasa a la distribución nueva solo las casillas vacías; las que ya tienen algo no se tocan. */
+export const relayout = (cards: Card[], off: number) => { const t = fromTemplate(off); return cards.map(c => isReady(c) ? c : t.find(x => x.id === c.id) ?? c) }
+export const fromTemplate = (off: number): Card[] => TEMPLATE.map(([ch, time, icon, title, hint, , coupon], i) => ({
   id: `c${String(i + 1).padStart(2, '0')}`, ch, time, icon, title, hint, coupon: !!coupon, date: DAY, text: '', video: '', pics: [], at: atOf(DAY, time, off),
 }))
