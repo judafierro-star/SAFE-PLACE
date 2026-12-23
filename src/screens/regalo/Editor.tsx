@@ -19,17 +19,17 @@ export function Editor() {
   useEffect(() => me === 'j' ? watchCards((c, o) => { setCards(c.sort(byTime)); setOff(o) }, e => setErr(e.message)) : undefined, [me])
   const logs = useList<GiftLog>('cumple').filter(l => l.by === 's').sort((a, b) => b.ts - a.ts)
 
-  if (me !== 'j') return <><PageHead title="Cumple de Sai" /><p className="subtitle">Entra con tu cuenta de Google en Más → Cuenta en la nube y espera a que diga Sincronizado ✓.</p></>
-  if (err) return <><PageHead title="Cumple de Sai" /><p className="subtitle">No se pudo leer: {err}</p></>
-  if (!cards) return <><PageHead title="Cumple de Sai" /><p className="subtitle">Cargando…</p></>
+  if (me !== 'j') return <><PageHead title="Copias avanzadas" /><p className="subtitle">Entra con tu cuenta de Google en Más → Cuenta en la nube y espera a que diga Sincronizado ✓.</p></>
+  if (err) return <><PageHead title="Copias avanzadas" /><p className="subtitle">No se pudo leer: {err}</p></>
+  if (!cards) return <><PageHead title="Copias avanzadas" /><p className="subtitle">Cargando…</p></>
 
   const ready = cards.filter(isReady).length
   const zone = (o: number) => { const all = cards.map(c => ({ ...c, at: atOf(c.date, c.time, o) })); setOff(o); saveCards(all, all, o).then(() => toast('Hora actualizada')).catch(oops) }
   const blank = (): Card => ({ id: 'x' + uid(), ch: cards.at(-1)?.ch ?? 'Sorpresas', title: '', icon: '🎁', date: DAY, time: '12:00', hint: '', text: '', video: '', coupon: false, pics: [], at: 0 })
 
   return <>
-    <PageHead title="Cumple de Sai" />
-    <p className="subtitle">Secreto: ella no puede leer nada antes de su hora, ni siquiera desde los datos de su teléfono.</p>
+    <PageHead title="Copias avanzadas" />
+    <p className="subtitle">Nadie más puede leer esto antes de su hora.</p>
     {cards.length === 0 ? <button className="btn filled block" onClick={() => { const t = fromTemplate(off); saveCards(t, t, off).catch(oops) }}>Crear las 18 casillas</button> : <>
       <Section footer="Las casillas vacías no le aparecen. Las 12:01 son las de la ciudad donde esté ella.">
         <div className="group">

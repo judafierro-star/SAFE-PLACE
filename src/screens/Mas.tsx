@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { setPin, signOut, useProfiles } from '../auth/session'
 import { exportAll, getDoc, importAll, list, patchDoc, setDoc } from '../data/store'
 import { isOldExport, mergeDays, mergeList, planMigration } from '../logic/migrate'
@@ -9,6 +9,8 @@ import { Avatar, Section, Sheet, toast } from '../ui/kit'
 import { CuentaSection } from './Cuenta'
 import { NotificacionesSection } from './Notificaciones'
 import { useNav } from '../ui/nav'
+import { onSyncStatus } from '../firebase/sync'
+import { cloudWho } from '../firebase/gift'
 
 const APP: Settings['appearance'][Person][] = ['auto', 'claro', 'oscuro']
 
@@ -58,7 +60,7 @@ export function Mas({ who }: { who: Person }) {
           <button className="row" onClick={() => push('trofeos')}><span className="grow">{who === 'j' ? 'Vitrina de trofeos' : 'Mis stickers y logros'}</span><span className="chev">›</span></button>
           <button className="row" onClick={() => push('carrera')}><span className="grow">Carrera y campeonato</span><span className="chev">›</span></button>
           <button className="row" onClick={() => push('habitos')}><span className="grow">Mis hábitos</span><span className="chev">›</span></button>
-          {who === 'j' && <button className="row" onClick={() => push('regalo')}><span className="grow">Cumple de Sai 🤫</span><span className="chev">›</span></button>}
+          {who === 'j' && <Avanzado onOpen={() => push('regalo')} />}
         </div>
       </Section>
 
@@ -111,4 +113,11 @@ export function PinSheet({ who, onClose }: { who: 'j' | 's' | 'm'; onClose: () =
       {b.length >= 4 && a !== b && <p className="section-f" style={{ color: 'var(--red)' }}>Las claves no coinciden</p>}
     </Sheet>
   )
+}
+
+/** Nombre discreto a propósito. Depende de la cuenta de Google, no del perfil elegido en el teléfono. */
+function Avanzado({ onOpen }: { onOpen: () => void }) {
+  const [ok, setOk] = useState(cloudWho() === 'j')
+  useEffect(() => onSyncStatus(() => setOk(cloudWho() === 'j')), [])
+  return ok ? <button className="row" onClick={onOpen}><span className="grow">Copias avanzadas</span><span className="chev">›</span></button> : null
 }
