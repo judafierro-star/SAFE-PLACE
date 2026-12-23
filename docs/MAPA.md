@@ -18,7 +18,7 @@
 Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi día y choques de horario (logic/uni.ts); mascotas reales; Fe con pestañas Hoy/Devocional/Oración/Guardados, versículo del día, «Oré por ti» (col prayedfor), versículos (col verses); mensajitos de Juanda (col lovenotes) y frase del día; QuickAdd «+»; Enlaces (col links); nivel por puntos (logic/level.ts); resultado del GP domingo; push extra (respuestas, oré, presupuesto 80 %, diezmo, ánimo bajo); respaldo cifrado semanal (backup.yml, secreto BACKUP_KEY); calendario webcal (ical.yml, secretos ICAL_TOKEN_J/S; enlace en items col icallinks, privado).
 
 ## Next
-1. Cumpleaños de Sai: se trabaja en otra sesión (src/ui/Cumple.tsx sin montar).
+1. Calendario de casillas (31 dic): `src/logic/regalo.ts`, `src/firebase/gift.ts`, `src/screens/regalo/`. Contenido solo en Firestore (`gift`, `giftpics`, sellado por `openAt` en las reglas); nunca en el código, el repo es público. Respuestas en `items` col `cumple`.
 2. Crear secretos BACKUP_KEY, ICAL_TOKEN_J, ICAL_TOKEN_S y probar los workflows.
 3. Avisos puntuales: cron-job.org despierta notify.yml cada 10 min (docs/AVISOS.md). La función de Firebase `avisos` queda sin activar (requiere Blaze).
    Rendimiento: pantallas con lazy() en App.tsx y sync.ts cargado aparte; sync solo refresca colecciones que cambian; notify.ts lee solo las colecciones que usa.

@@ -21,7 +21,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
 const MAGIC = Buffer.from('SPBK1')
-const COLLECTIONS = ['docs', 'items', 'meta']
+const COLLECTIONS = ['docs', 'items', 'meta', 'gift', 'giftpics']
 type Dump = Record<string, Record<string, unknown>>
 
 const die = (msg: string): never => { console.error('Error: ' + msg); process.exit(1) }

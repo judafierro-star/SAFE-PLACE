@@ -3,6 +3,8 @@ on:
   schedule:
     # Cada 20 minutos de 6:00 a 23:59 en Colombia (UTC-5)
     - cron: '*/20 11-23,0-4 * * *'
+    # Madrugada del 31 de diciembre
+    - cron: '*/10 4-10 31 12 *'
   workflow_dispatch:
 concurrency: { group: notify, cancel-in-progress: false }
 jobs:

@@ -8,7 +8,7 @@ import { Pomodoro } from '../ui/Pomodoro'
 import { useList } from '../data/store'
 import { monthSummary, money, type Tx } from '../logic/finance'
 import { unseenCount, usePosts } from '../logic/posts'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { Person } from '../data/types'
 import { useProfiles } from '../auth/session'
 import { visibleTo } from '../data/store'
@@ -25,6 +25,8 @@ import { EventSheet } from './agenda/EventSheet'
 import { Parrilla } from '../ui/alma/Parrilla'
 import { Pregunta } from '../ui/alma/Pregunta'
 import { Board, EmptyCow, Note, PetRow, Sky, saludoDe } from '../ui/alma/Saimar'
+
+const Tarjeta = lazy(() => import('./regalo/Tarjeta'))
 
 /** Eventos de hoy y avisos próximos de `who`. */
 function useAgendaToday(who: Person) {
@@ -174,6 +176,7 @@ function HoySaimar() {
   return (
     <>
       <p className="subtitle" style={{ margin: 0 }}>{fmtDate()}</p>
+      <Suspense><Tarjeta /></Suspense>
       <Board>
         <Note i={0} washi className="al-greet">
           <Sky done={me.done} total={me.total} now={now} />

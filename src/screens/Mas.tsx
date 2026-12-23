@@ -58,6 +58,7 @@ export function Mas({ who }: { who: Person }) {
           <button className="row" onClick={() => push('trofeos')}><span className="grow">{who === 'j' ? 'Vitrina de trofeos' : 'Mis stickers y logros'}</span><span className="chev">›</span></button>
           <button className="row" onClick={() => push('carrera')}><span className="grow">Carrera y campeonato</span><span className="chev">›</span></button>
           <button className="row" onClick={() => push('habitos')}><span className="grow">Mis hábitos</span><span className="chev">›</span></button>
+          {who === 'j' && <button className="row" onClick={() => push('regalo')}><span className="grow">Cumple de Sai 🤫</span><span className="chev">›</span></button>}
         </div>
       </Section>
 

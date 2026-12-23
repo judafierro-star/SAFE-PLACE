@@ -7,6 +7,7 @@ import { dayOccs, occursOn, warnings, type Ev } from './agenda'
 import { addDays, key } from './dates'
 import { habitsFor, isDone, valueOf, type Checks, type Habit } from './habits'
 import type { Post } from './posts'
+import type { GiftLog } from './regalo'
 
 export interface Prefs {
   habits: boolean; agenda: boolean; muro: boolean; resumen: boolean
@@ -24,6 +25,7 @@ export interface BudgetLite { by: Person; cat: string; amount: number }
 export interface TxLite { by: Person; type: string; cat: string; amount: number; date: string; note?: string }
 export interface NotifyData {
   habits: Habit[]; events: Ev[]; posts: Post[]; checks: Checks; names: Record<Person, string>; since: string
+  giftLogs?: GiftLog[]
   prayed?: PrayedFor[]; budgets?: BudgetLite[]; txs?: TxLite[]
   moods?: Record<string, { v: number }>
   /** Marcas de avisos únicos ya enviados (meta/notify.marks). */
@@ -88,6 +90,9 @@ export function compute(d: NotifyData, now: Date, last: Date): Note[] {
       const { x, r } = newReplies[newReplies.length - 1]
       out.push({ who: p, type: 'respuestas', title: `💬 ${d.names[other(p)]} ${newReplies.length > 1 ? `te respondió ${newReplies.length} veces` : 'te respondió'}`, body: r.text?.slice(0, 120) || 'Toca para ver el muro', url: '/?go=nosotros', tag: `rp-${x.id}-${r.ts}` })
     }
+    // Calendario de casillas: lo que responde o usa quien lo recibe
+    const gl = p === 'j' ? (d.giftLogs ?? []).filter(x => x.by === 's' && x.kind !== 'visto' && x.ts > last.getTime() && x.ts <= now.getTime()) : []
+    for (const x of gl.slice(-3)) out.push({ who: 'j', type: 'muro', title: x.kind === 'cupon' ? `🎟️ ${d.names.s} usó un cupón` : `💬 ${d.names.s} respondió a una casilla`, body: x.text?.slice(0, 120) || x.title, url: '/?go=mas', tag: `gl-${x.id}` })
     // "Oré por ti"
     const prayed = (d.prayed ?? []).filter(x => x.to === p && x.by !== p && x.ts > last.getTime() && x.ts <= now.getTime())
     if (prayed.length) out.push({ who: p, type: 'ore', title: `${d.names[other(p)]} oró por ti hoy 🙏`, body: 'Dios te tiene en su corazón', url: '/?go=nosotros', tag: `pr-${t}-${other(p)}` })

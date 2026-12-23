@@ -12,6 +12,16 @@ service cloud.firestore {
       allow read, write: if who() != null && key.matches('^[a-z]+$');
     }
 
+    // Sealed gifts: Juanda prepares them; Saimar can read each one only from its opening time (server clock).
+    match /gift/{id} {
+      allow read: if who() == 'j' || (who() == 's' && request.time >= resource.data.openAt);
+      allow write: if who() == 'j';
+    }
+    match /giftpics/{id} {
+      allow read: if who() == 'j' || (who() == 's' && request.time >= resource.data.openAt);
+      allow write: if who() == 'j';
+    }
+
     // Items of every collection. "privado" items are visible only to their author.
     match /items/{id} {
       allow read: if who() != null && (resource.data.vis != 'privado' || resource.data.by == who());
