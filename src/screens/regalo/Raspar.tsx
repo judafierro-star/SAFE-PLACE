@@ -10,10 +10,11 @@ export function Raspar({ done, onClear, children }: { done: boolean; onClear: ()
     if (!c || !g) return
     const { width: w, height: h } = c.getBoundingClientRect(), k = devicePixelRatio || 1
     c.width = w * k; c.height = h * k; g.scale(k, k)
-    g.fillStyle = '#4B2FA0'; g.fillRect(0, 0, w, h)
-    g.fillStyle = '#6B4CC4'
-    for (let y = 0; y < h; y += 22) for (let x = (y / 22) % 2 * 11; x < w; x += 22) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill() }
-    g.fillStyle = '#fff'; g.font = '600 18px system-ui'; g.textAlign = 'center'; g.fillText('Raspa con el dedo', w / 2, h / 2 + 6)
+    const foil = g.createLinearGradient(0, 0, w, h)
+    ;['#8F8AA8', '#E9E6F5', '#A7A1C0', '#F6F4FC', '#928CAD', '#D8D4E8'].forEach((x, i) => foil.addColorStop(i / 5, x))
+    g.fillStyle = foil; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(70,60,110,.16)'; g.fillRect((i * 97.3) % w, (i * 53.7) % h, 1.4, 1.4) }
+    g.fillStyle = '#3A2F66'; g.font = '600 18px system-ui'; g.textAlign = 'center'; g.fillText('Raspa con el dedo', w / 2, h / 2 + 6)
   }, [])
   const rub = (e: PointerEvent<HTMLCanvasElement>) => {
     const c = cv.current!, g = c.getContext('2d')!, b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top
