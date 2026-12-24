@@ -29,10 +29,10 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
   const devices = [...items].map(([docId, i]) => ({ token: i.data.token as string, prefs: { ...DEFAULT_PREFS, ...i.data.prefs } as Prefs, who: i.by, docId }))
   if (!devices.length) return 'no devices'
   // Casillas que se acaban de abrir: se avisan aunque sea medianoche, una vez por hora de apertura.
-  const doors: { at: number }[] = now.getTime() < GIFT_FROM ? [] : (await db.doc('gift/_meta').get()).data()?.data?.cards ?? []
-  const at = Math.max(0, ...doors.map(c => c.at).filter(t => t <= now.getTime() && t > now.getTime() - 3 * 3600e3)), giftMark = `gift-${at}`
+  const doors: { at: number; secret?: boolean }[] = now.getTime() < GIFT_FROM ? [] : (await db.doc('gift/_meta').get()).data()?.data?.cards ?? []
+  const at = Math.max(0, ...doors.filter(c => !c.secret).map(c => c.at).filter(t => t <= now.getTime() && t > now.getTime() - 3 * 3600e3)), giftMark = `gift-${at}`
   if (at && !meta?.marks?.[giftMark] && !opt.dry) {
-    const n = doors.filter(c => c.at === at).length
+    const n = doors.filter(c => c.at === at && !c.secret).length
     let ok = false
     for (const dv of devices.filter(d => d.who === 's')) {
       try {

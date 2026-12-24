@@ -24,7 +24,7 @@ export default function Tarjeta() {
   }, [])
   if (!meta?.cards.length) return null
   const seen = new Set(logs.filter(l => l.kind === 'visto').map(l => l.card))
-  const fresh = meta.cards.filter(c => c.at <= Date.now() && !seen.has(c.id)).length
+  const fresh = meta.cards.filter(c => !c.secret && c.at <= Date.now() && !seen.has(c.id)).length
   const src: Source = {
     meta, seen, used: new Set(logs.filter(l => l.kind === 'cupon').map(l => l.card)), now: Date.now,
     card: async id => (await import('../../firebase/gift')).readCard(id),

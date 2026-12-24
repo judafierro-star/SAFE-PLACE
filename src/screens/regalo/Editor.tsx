@@ -3,7 +3,7 @@ import { uid, useList } from '../../data/store'
 import { cloudWho, dropPic, readPic, saveCards, savePic, watchCards } from '../../firebase/gift'
 import { onSyncStatus } from '../../firebase/sync'
 import { shrinkImage } from '../../logic/posts'
-import { DAY, ZONES, atOf, byTime, chapters, fromTemplate, guideFor, hourLabel, isOldLayout, isReady, metaOf, relayout, youtubeId, type Card, type GiftLog, type Pic } from '../../logic/regalo'
+import { DAY, ZONES, atOf, byTime, chapters, fromTemplate, guideFor, hourLabel, isOldLayout, isReady, metaOf, relayout, samplePic, secretCard, withSamples, youtubeId, type Card, type GiftLog, type Pic } from '../../logic/regalo'
 import { Section, Sheet, toast } from '../../ui/kit'
 import { PageHead } from '../../ui/PageHead'
 import { Calendario, type Source } from './Calendario'
@@ -15,7 +15,7 @@ export function Editor() {
   const [me, setMe] = useState(cloudWho())
   useEffect(() => onSyncStatus(() => setMe(cloudWho())), [])
   const [cards, setCards] = useState<Card[] | null>(null), [off, setOff] = useState(-5), [err, setErr] = useState('')
-  const [edit, setEdit] = useState<Card | null>(null), [sim, setSim] = useState('00:01'), [view, setView] = useState(false)
+  const [edit, setEdit] = useState<Card | null>(null), [sim, setSim] = useState('00:01'), [view, setView] = useState<'' | 'real' | 'demo'>('')
   useEffect(() => me === 'j' ? watchCards((c, o) => { setCards(c.sort(byTime)); setOff(o) }, e => setErr(e.message)) : undefined, [me])
   const logs = useList<GiftLog>('cumple').filter(l => l.by === 's').sort((a, b) => b.ts - a.ts)
 
@@ -30,17 +30,19 @@ export function Editor() {
   return <>
     <PageHead title="Copias avanzadas" />
     <p className="subtitle">Nadie más puede leer esto antes de su hora.</p>
-    {cards.length === 0 ? <button className="btn filled block" onClick={() => { const t = fromTemplate(off); saveCards(t, t, off).catch(oops) }}>Crear las 18 casillas</button> : <>
-      <Section footer="Las casillas vacías no le aparecen. Las 12:01 son las de la ciudad donde esté ella.">
+    {cards.length === 0 ? <button className="btn filled block" onClick={() => { const t = [...fromTemplate(off), secretCard(off)]; saveCards(t, t, off).catch(oops) }}>Crear las 18 casillas</button> : <>
+      <Section footer="Las casillas vacías no le aparecen. En los ejemplos de las 11:59 p. m. la flor empieza casi completa, para que la veas florecer. Las 12:01 son las de la ciudad donde esté ella.">
         <div className="group">
           <div className="row"><span className="grow">Listas</span><span className="det">{ready} de {cards.length}</span></div>
           <label className="row"><span className="grow">Sai va a estar en</span>
             <select className="field" style={{ width: 'auto' }} value={off} onChange={e => zone(Number(e.target.value))}>{ZONES.map(([o, n]) => <option key={o} value={o}>{n}</option>)}</select></label>
           <label className="row"><span className="grow">Ver como ella a las</span>
             <select className="field" style={{ width: 'auto' }} value={sim} onChange={e => setSim(e.target.value)}>{HOURS.map(h => <option key={h} value={h}>{hourLabel(atOf(DAY, h, off), off)}</option>)}</select></label>
-          <button className="row" disabled={!ready} onClick={() => setView(true)}><span className="grow" style={{ color: ready ? 'var(--accent)' : 'var(--label3)' }}>{ready ? 'Abrir vista previa' : 'Llena una casilla para ver la vista previa'}</span></button>
+          <button className="row" disabled={!ready} onClick={() => setView('real')}><span className="grow" style={{ color: ready ? 'var(--accent)' : 'var(--label3)' }}>{ready ? 'Ver solo lo que ya llené' : 'Llena una casilla para verla de verdad'}</span></button>
+          <button className="row" onClick={() => setView('demo')}><span className="grow" style={{ color: 'var(--accent)' }}>Ver el diseño con ejemplos</span></button>
         </div>
       </Section>
+      {!cards.some(c => c.secret) && <button className="btn filled block" style={{ marginTop: 16 }} onClick={() => { const x = secretCard(off); saveCards([...cards, x], [x], off).catch(oops) }}>Agregar la casilla secreta 🌻</button>}
       {isOldLayout(cards) && <button className="btn filled block" style={{ marginTop: 16 }} onClick={() => { const n = relayout(cards, off); saveCards(n, n, off).then(() => toast('Distribución nueva lista')).catch(oops) }}>Usar la distribución nueva</button>}
       {chapters(cards).map(g => <Section key={g.ch} title={g.ch}>
         <div className="group">{g.cards.map(c => (
@@ -56,14 +58,15 @@ export function Editor() {
           <span className="det">{hourLabel(l.ts, off)}</span></div>))}</div></Section>}
     </>}
     {edit && <Hoja key={edit.id} card={edit} all={cards} off={off} onClose={() => setEdit(null)} />}
-    {view && <Previa cards={cards} off={off} time={sim} onClose={() => setView(false)} />}
+    {view && <Previa cards={view === 'demo' ? withSamples(cards) : cards} almost={view === 'demo' && sim === '23:59'} off={off} time={sim} onClose={() => setView('')} />}
   </>
 }
 
-function Previa({ cards, off, time, onClose }: { cards: Card[]; off: number; time: string; onClose: () => void }) {
-  const [seen] = useState(() => new Set<string>()), [used] = useState(() => new Set<string>())
+function Previa({ cards: given, almost, off, time, onClose }: { cards: Card[]; almost: boolean; off: number; time: string; onClose: () => void }) {
+  const [cards] = useState(given)
+  const [seen] = useState(() => new Set<string>(almost ? cards.filter(c => !c.secret).slice(1).map(c => c.id) : [])), [used] = useState(() => new Set<string>())
   const src = useMemo<Source>(() => ({
-    meta: metaOf(cards, off), now: () => atOf(DAY, time, off), seen, used, pic: readPic,
+    meta: metaOf(cards, off), now: () => atOf(DAY, time, off), seen, used, pic: async id => id.startsWith('demo-') ? samplePic() : readPic(id),
     card: async id => cards.find(c => c.id === id)!,
     log: (k, c) => { if (k === 'visto') seen.add(c.id); if (k === 'cupon') used.add(c.id); if (k !== 'visto') toast('Vista previa: no se envía') },
   }), [cards, off, time, seen, used])
@@ -77,6 +80,7 @@ function Hoja({ card, all, off, onClose }: { card: Card; all: Card[]; off: numbe
   const isNew = !all.some(x => x.id === card.id)
   const set = (p: Partial<Card>) => setC(s => ({ ...s, ...p }))
   const setPic = (id: string, cap: string) => set({ pics: c.pics.map(p => p.id === id ? { ...p, cap } : p) })
+  const setAge = (id: string, v: string) => set({ pics: c.pics.map(({ age: _, ...p }) => p.id !== id ? (_ == null ? p : { ...p, age: _ }) : /^\d+$/.test(v) && +v <= 18 ? { ...p, age: +v } : p) })
   useEffect(() => { for (const p of card.pics) readPic(p.id).then(i => setThumbs(t => ({ ...t, [p.id]: i }))).catch(() => {}) }, [card])
 
   const close = () => {
@@ -131,11 +135,12 @@ function Hoja({ card, all, off, onClose }: { card: Card; all: Card[]; off: numbe
       <Section title={c.coupon ? 'Vale por…' : 'Mensaje o carta'}><div className="group"><textarea className="field" style={area} value={c.text} onChange={e => set({ text: e.target.value })} aria-label="Texto" /></div></Section>
       <Section title="Video" footer="Súbelo a YouTube como «No listado» y pega aquí el enlace.">
         <div className="group"><div className="row"><input className="field" style={{ textAlign: 'left' }} type="url" value={c.video} onChange={e => set({ video: e.target.value })} placeholder="https://youtu.be/…" aria-label="Enlace del video" /></div></div></Section>
-      <Section title={`Fotos (${c.pics.length})`} footer="Puedes elegir varias a la vez. Escribe el año o una frase en cada una.">
+      <Section title={`Fotos (${c.pics.length})`} footer="Puedes elegir varias a la vez. Escribe una frase en cada una. Si pones la edad, ella la adivina antes de ver la frase.">
         <div className="group">
           {c.pics.map((p, i) => <div key={p.id} className="row">
             {thumbs[p.id] ? <img src={thumbs[p.id]} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} /> : <span style={{ width: 52 }} />}
             <input className="field grow" style={{ textAlign: 'left' }} value={p.cap} onChange={e => setPic(p.id, e.target.value)} placeholder="Año o frase" aria-label={`Frase de la foto ${i + 1}`} />
+            <input className="field" style={{ width: 48, textAlign: 'center' }} inputMode="numeric" maxLength={2} value={p.age ?? ''} onChange={e => setAge(p.id, e.target.value)} placeholder="Edad" aria-label={`Edad en la foto ${i + 1}`} />
             {i > 0 && <button aria-label="Subir de puesto" onClick={() => { const a = [...c.pics]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; set({ pics: a }) }} style={{ padding: 10 }}>↑</button>}
             <button aria-label="Quitar foto" onClick={() => set({ pics: c.pics.filter(x => x.id !== p.id) })} style={{ padding: 10, color: 'var(--red)' }}>✕</button>
           </div>)}

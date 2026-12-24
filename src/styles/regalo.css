@@ -7,9 +7,15 @@
 .rg>*,.rg-open>*{max-width:520px;margin-left:auto;margin-right:auto}
 .rg-x{display:block;min-height:44px;font-weight:600;font-size:17px;color:inherit;text-align:left}
 .rg-open>.rg-x{width:100%}
-.rg-h{position:relative;color:#fff;margin-bottom:22px}
-.rg-h h1{margin:6px 0 4px;font:700 64px/.95 var(--font-hand,cursive)}.rg-h p{max-width:72%;font-size:16px;line-height:1.4}
-.rg-sun{position:absolute;right:0;top:26px}
+.rg-h{color:#fff;margin-bottom:26px;text-align:center}
+.rg-h h1{margin:0;font:700 60px/.95 var(--font-hand,cursive)}.rg-h p{max-width:34ch;margin:4px auto 0;font-size:16px;line-height:1.4;text-wrap:balance}
+.rg-flor{display:block;width:min(74vw,290px);margin:6px auto;opacity:1!important}
+.rg-flor svg{display:block;width:100%;height:auto;overflow:visible}
+.rg-p{fill:none;stroke:#8D6FE0;stroke-width:1.6;stroke-dasharray:4 4}
+.rg-p.on{fill:var(--sun);stroke:var(--ink);stroke-width:2;stroke-dasharray:none;transform-origin:0 0;animation:rg-p .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes rg-p{from{transform:scale(0)}}
+.rg-flor.full svg{animation:rg-b 2.4s ease-in-out infinite}
+@keyframes rg-b{50%{transform:scale(1.05)}}
 .rg-ch{margin-bottom:26px}
 .rg-ch h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 10px;color:#fff;font:700 28px/1.1 var(--font-hand,cursive)}
 .rg-ch h2 small{font:600 14px var(--font);color:#D9C8FF;white-space:nowrap}
@@ -38,6 +44,13 @@
 .rg-letter{white-space:pre-wrap;padding:22px 20px;border-radius:6px;background:#FFFDF6;font-size:18px;line-height:1.6;box-shadow:0 5px 16px #2A176322;overflow-wrap:anywhere}
 .rg-ticket{padding:22px 20px;text-align:center;border-radius:16px;border:2.5px dashed var(--ink);background:var(--sun)}
 .rg-ticket small{font-weight:600}.rg-ticket p{margin:4px 0 16px;white-space:pre-wrap;font:700 32px/1.1 var(--font-hand,cursive)}.rg-ticket.used{background:#fff;opacity:.75}
+.rg-rasp{position:relative;display:grid;align-items:center;min-height:130px;margin:8px 0 16px}
+.rg-rasp p{margin:0;padding:8px}
+.rg-rasp canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;touch-action:none;cursor:grab}
+.rg-skip{display:block;min-height:44px;margin:0 auto;font-size:14px;color:var(--p2);text-decoration:underline}
+.rg-ticket .rg-skip{color:var(--ink)}
+.rg-q{margin-top:10px;text-align:center}.rg-q>div{display:flex;gap:8px;margin-top:10px}
+.rg-q>div button{flex:1;min-height:46px;border-radius:12px;background:var(--p2);color:#fff;font-weight:600}.rg-q>div button:disabled{background:#D9CDF5;color:#7B6A9C}
 .rg-btn{min-height:46px;padding:0 22px;border-radius:999px;background:var(--p2);color:#fff;font-weight:600;font-size:16px}.rg-btn:disabled{opacity:.45}
 .rg-reply{display:grid;gap:10px;justify-items:end;margin-top:24px}
 .rg-reply textarea{width:100%;padding:14px;border-radius:14px;border:2px solid #C9B6F2;background:#fff;color:var(--ink);font:inherit;font-size:16px;resize:none}

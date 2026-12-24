@@ -1,13 +1,16 @@
 /** Calendario de casillas con hora. El contenido vive solo en Firestore (gift/giftpics), nunca en el código: el repositorio es público. */
 import type { Base } from '../data/types'
 
-export interface Pic { id: string; cap: string }
+/** Con `age` la foto se vuelve juego: adivinar la edad. */
+export interface Pic { id: string; cap: string; age?: number }
 export interface Card {
   id: string; ch: string; title: string; icon: string; date: string; time: string; hint: string
   text: string; video: string; coupon: boolean; pics: Pic[]; at: number
+  /** Casilla final: se abre al completar la flor, y nunca antes de su hora. */
+  secret?: boolean
 }
 /** Lo único que se ve de una casilla cerrada: ni título ni contenido. */
-export interface Door { id: string; at: number; ch: string; icon: string; hint: string }
+export interface Door { id: string; at: number; ch: string; icon: string; hint: string; secret?: boolean }
 export interface Meta { cards: Door[]; off: number }
 /** Lo que hace quien recibe: abrir, responder o usar un cupón. */
 export interface GiftLog extends Base { card: string; title: string; kind: 'visto' | 'mensaje' | 'cupon'; text?: string }
@@ -33,7 +36,7 @@ export const isReady = (c: Pick<Card, 'text' | 'video' | 'pics'>) => !!(c.text.t
 export const byTime = (a: { at: number; id: string }, b: { at: number; id: string }) => a.at - b.at || a.id.localeCompare(b.id)
 
 export function metaOf(cards: Card[], off: number): Meta {
-  return { off, cards: cards.filter(isReady).sort(byTime).map(({ id, at, ch, icon, hint }) => ({ id, at, ch, icon, hint })) }
+  return { off, cards: cards.filter(isReady).sort(byTime).map(({ id, at, ch, icon, hint, secret }) => ({ id, at, ch, icon, hint, ...(secret ? { secret } : {}) })) }
 }
 /** Agrupa en capítulos seguidos, en orden de apertura. */
 export function chapters<T extends { ch: string }>(cards: T[]) {
@@ -44,6 +47,14 @@ export function chapters<T extends { ch: string }>(cards: T[]) {
   }
   return out
 }
+/** Tres opciones de edad cercanas, siempre con la correcta. */
+export function ageOptions(age: number, seed = 0) {
+  const near = [age - 2, age + 2, age - 4, age + 3, age + 5].filter(n => n >= 0 && n <= 18)
+  const i = seed % near.length
+  return [age, near[i], near[(i + 1) % near.length]].sort((a, b) => a - b)
+}
+export const ageLabel = (n: number) => n === 0 ? 'Era bebé' : n === 1 ? '1 año' : `${n} años`
+
 /** Id de un video de YouTube desde cualquier forma de enlace. */
 export function youtubeId(url: string) {
   return /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/.exec(url)?.[1] ?? ''
@@ -58,7 +69,7 @@ export const TEMPLATE: T[] = [
   ['De dónde vengo', '07:00', '🏡', 'El día que naciste', 'Quienes te vieron primero', 'Video o audio de sus papás y una foto de bebé.'],
   ['De dónde vengo', '07:00', '🌎', 'Tu nombre y tu tierra', 'Todo tiene un porqué', 'Por qué la llamaron así, su comida y sus costumbres.'],
   ['De dónde vengo', '07:00', '👯', 'Tu hermana', 'Tu cómplice', 'Video con una anécdota que solo ellas sepan.'],
-  ['Mi niña chiquita', '10:00', '🧸', 'Tus fotos, año por año', 'Mira esos cachetes', 'De 8 a 12 fotos en orden, cada una con su año.'],
+  ['Mi niña chiquita', '10:00', '🧸', 'Tus fotos, año por año', 'Mira esos cachetes', 'De 8 a 12 fotos en orden. Si pones la edad, ella juega a adivinarla.'],
   ['Mi niña chiquita', '10:00', '🩰', 'La bailarina', 'Ponte de puntitas', 'Fotos de danza, sus zapatillas y una frase de quien la vio bailar.'],
   ['Mi niña chiquita', '10:00', '🌱', 'Carta a tu niña', 'Ella siempre va a estar', 'Háblale a la niña que fue: qué le gustaría saber de quien es hoy.'],
   ['Lo que me hace yo', '13:00', '🐾', 'Tus cosas favoritas', 'Tu mundo de todos los días', 'Fotos de sus mascotas, su comida, sus colores. Que sea divertida.'],
@@ -73,10 +84,21 @@ export const TEMPLATE: T[] = [
 ]
 /** Títulos de la primera distribución que ya no se usan. */
 const OLD = ['Papá y mamá', 'Cuando eras chiquita', 'Carta para tu niña', 'Tus primeras veces', 'Tu recorrido', 'Otro cupón', 'Más gente que te quiere', 'Tu esfuerzo en la U', 'Lo que admiramos de ti']
-export const guideFor = (title: string) => TEMPLATE.find(t => t[3] === title)?.[5] ?? ''
+export const guideFor = (title: string) => title === 'Floreció' ? 'Lo más especial del día. Se abre cuando ella complete todos los pétalos, y nunca antes de su hora.' : TEMPLATE.find(t => t[3] === title)?.[5] ?? ''
 export const isOldLayout = (cards: Card[]) => cards.some(c => !isReady(c) && OLD.includes(c.title))
 /** Pasa a la distribución nueva solo las casillas vacías; las que ya tienen algo no se tocan. */
 export const relayout = (cards: Card[], off: number) => { const t = fromTemplate(off); return cards.map(c => isReady(c) ? c : t.find(x => x.id === c.id) ?? c) }
 export const fromTemplate = (off: number): Card[] => TEMPLATE.map(([ch, time, icon, title, hint, , coupon], i) => ({
   id: `c${String(i + 1).padStart(2, '0')}`, ch, time, icon, title, hint, coupon: !!coupon, date: DAY, text: '', video: '', pics: [], at: atOf(DAY, time, off),
 }))
+/** La 19: el centro de la flor. */
+export const secretCard = (off: number): Card => ({
+  id: 'c19', ch: 'Secreta', time: '20:00', icon: '🌻', title: 'Floreció', hint: 'Solo cuando florezca', coupon: false, date: DAY, text: '', video: '', pics: [], at: atOf(DAY, '20:00', off), secret: true,
+})
+/** Rellena las vacías con ejemplos para ver el diseño antes de tener el contenido. No se guarda. */
+export const withSamples = (cards: Card[]): Card[] => cards.map(c => isReady(c) ? c : {
+  ...c,
+  text: c.coupon ? 'un ejemplo de cupón' : `(Ejemplo) ${guideFor(c.title) || 'Aquí va lo más especial.'}`,
+  pics: c.title.startsWith('Tus fotos') ? [2, 6, 11].map(age => ({ id: `demo-${age}`, cap: 'Una frase de ejemplo', age })) : [],
+})
+export const samplePic = () => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#CDB9F7"/><circle cx="200" cy="200" r="70" fill="#FFF"/><path d="M80 420q0-120 120-120t120 120z" fill="#FFF"/><text x="200" y="475" font-family="sans-serif" font-size="26" text-anchor="middle" fill="#3E2183">Foto de ejemplo</text></svg>`)
