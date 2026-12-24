@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ageLabel, ageOptions, byTime, chapters, dayLabel, hourLabel, youtubeId, type Card, type Door, type Meta, type Pic } from '../../logic/regalo'
 import { Flor } from './Flor'
 import { Raspar } from './Raspar'
+import { CIELO, Candado, Estrellas, Paisaje, Puerta, temaDe } from './Escena'
+import '@fontsource/yeseva-one/latin-400.css'
 import '../../styles/regalo.css'
 
 export interface Source {
@@ -38,34 +40,46 @@ export function Calendario({ src, onClose }: { src: Source; onClose: () => void 
     catch { setMsg('No abrió. Revisa el internet y tócala otra vez en unos segundos.') }
     setBusy('')
   }
+  const top = useRef<HTMLDivElement>(null), off = src.meta.off
+  const fresh = cards.filter(c => c.at <= now && !src.seen.has(c.id))
+  const go = (id: string) => top.current?.querySelector(`[data-door="${id}"]`)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })
+  let sky = '#150E3D'
   return (
-    <div className="rg" role="dialog" aria-modal="true" aria-label="Tus 18">
+    <div className="rg" ref={top} role="dialog" aria-modal="true" aria-label="Tus 18">
+      <div className="rg-bar"><button onClick={onClose}>‹ Volver</button>
+        <button onClick={() => top.current?.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={`${lit} de ${cards.length} pétalos. Ver la flor`}><span className="rg-mini"><Flor petals={petals} open={full} /></span>{lit} de {cards.length}</button></div>
       <header className="rg-h">
-        <button className="rg-x" onClick={onClose}>‹ Volver</button>
+        <Estrellas />
         <h1>Tus 18</h1>
         <button className={'rg-flor' + (full ? ' full' : '')} disabled={!full || !secret} aria-busy={busy === secret?.id} onClick={() => secret && tap(secret)}
           aria-label={full && secret ? 'Tu flor está completa. Toca el centro' : `Tu flor tiene ${lit} de ${cards.length} pétalos`}><Flor petals={petals} open={full} /></button>
         <p>{full
-          ? secret ? (src.seen.has(secret.id) ? 'Tu flor está completa 💜' : secret.at > now ? <>¡Floreció! El centro se abre {hourLabel(secret.at, src.meta.off)}.</> : <b>¡Floreció! Toca el centro 🌻</b>) : 'Tu flor está completa 💜'
-          : <>Cada casilla que abres le da un pétalo. Llevas {lit} de {cards.length}.{next && <> La próxima se abre {wait(next.at - now)}.</>}</>}</p>
+          ? secret && !src.seen.has(secret.id) ? (secret.at > now ? <>¡Floreció! El centro se abre {hourLabel(secret.at, off)}.</> : <b>¡Floreció! Toca el centro.</b>) : 'Tu flor está completa 💜'
+          : <>Cada casilla que abres le regala un pétalo.{!fresh.length && next && <> La próxima se abre {wait(next.at - now)}.</>}</>}</p>
+        {fresh.length > 0 && <button className="rg-btn sun" onClick={() => go(fresh[0].id)}>{fresh.length === 1 ? 'Ver la casilla nueva' : `Ver las ${fresh.length} casillas nuevas`}</button>}
+        {full && secret && !src.seen.has(secret.id) && <span className="rg-fall" aria-hidden>{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.23) % 2.4}s`, animationDuration: `${4 + (i % 4)}s` }} />)}</span>}
       </header>
       {chapters(cards).map(g => {
-        const locked = g.cards.every(c => c.at > now), first = g.cards[0].at
+        const t = temaDe(g.cards[0].at, off), c0 = CIELO[t], from = sky
+        sky = c0.end
         return (
-          <section key={g.ch} className={'rg-ch' + (locked ? ' off' : '')}>
-            <h2>{g.ch}<small>{hourLabel(first, src.meta.off)}</small></h2>
-            <div className="rg-doors">
-              {g.cards.map(c => {
-                const lock = c.at > now, seen = src.seen.has(c.id)
-                return (
-                  <button key={c.id} className={'rg-door' + (lock ? ' lock' : seen ? ' seen' : ' new')} aria-busy={busy === c.id} onClick={() => tap(c)}
-                    aria-label={`Casilla ${cards.indexOf(c) + 1}. ${lock ? 'Cerrada' : seen ? 'Ya la viste' : 'Lista para abrir'}. ${c.hint}`}>
-                    <b className="rg-n">{cards.indexOf(c) + 1}</b>
-                    <span className="rg-ic" aria-hidden>{lock ? '🔒' : c.icon}</span>
-                    <span className="rg-hint">{c.hint}</span>
-                  </button>
-                )
-              })}
+          <section key={g.ch} className={`rg-ch t-${t}${c0.dark ? ' dk' : ''}`} style={{ background: `linear-gradient(${from}, ${c0.mid} 48%, ${c0.end})` } as CSSProperties}>
+            {(t === 'noche' || t === 'fiesta') && <Estrellas n={26} />}
+            <Paisaje t={t} />
+            <div className="rg-in">
+              <h2>{g.ch}</h2><p className="rg-when">{hourLabel(g.cards[0].at, off)}</p>
+              <div className={'rg-doors n' + (g.cards.length % 3)}>
+                {g.cards.map(c => {
+                  const lock = c.at > now, seen = src.seen.has(c.id), n = cards.indexOf(c) + 1
+                  return (
+                    <button key={c.id} data-door={c.id} className={'rg-door' + (lock ? ' lock' : seen ? ' seen' : ' new')} aria-busy={busy === c.id} onClick={() => tap(c)}
+                      aria-label={`Casilla ${n}. ${lock ? 'Cerrada' : seen ? 'Ya la viste' : 'Lista para abrir'}. ${c.hint}`}>
+                      <span className="rg-face"><Puerta t={t} shut={lock} />{lock ? <b className="rg-ic">{n}<Candado /></b> : <b className="rg-ic">{c.icon}</b>}</span>
+                      <span className="rg-hint">{c.hint}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </section>
         )
@@ -89,14 +103,18 @@ function Foto({ p: { id, cap, age }, again, src }: { p: Pic; again: boolean; src
 }
 
 function Abierta({ c, again, src, onClose }: { c: Card; again: boolean; src: Source; onClose: () => void }) {
-  const yt = youtubeId(c.video)
+  const yt = youtubeId(c.video), t = c.secret ? 'jardin' : temaDe(c.at, src.meta.off)
   const [reply, setReply] = useState(''), [sent, setSent] = useState(false), [used, setUsed] = useState(src.used.has(c.id)), [bare, setBare] = useState(again || used)
   const x = useRef<HTMLButtonElement>(null)
   useEffect(() => { x.current?.focus() }, [])
   return (
-    <div className="rg-open" role="dialog" aria-modal="true" aria-label={c.title}>
-      <button ref={x} className="rg-x" onClick={onClose}>‹ Casillas</button>
-      <span className="rg-big" aria-hidden>{c.icon}</span>
+    <div className={`rg-open t-${t}`} role="dialog" aria-modal="true" aria-label={c.title}>
+      <div className="rg-bar"><button ref={x} onClick={onClose}>‹ Casillas</button></div>
+      <div className="rg-cover" style={{ background: `linear-gradient(${CIELO[t].mid}, ${CIELO[t].end})` }}>
+        {CIELO[t].dark && <Estrellas n={26} />}<Paisaje t={t} />
+        <span className="rg-face seen" aria-hidden><Puerta t={t} shut={false} /><b className="rg-ic">{c.icon}</b></span>
+      </div>
+      <div className="rg-body">
       <h2>{c.title}</h2>
       {yt && <div className="rg-vid"><iframe src={`https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1`} title={c.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>}
       {c.video && <a className="rg-link" href={c.video} target="_blank" rel="noreferrer">{yt ? '¿No carga? Ábrelo en YouTube' : 'Ver el video'}</a>}
@@ -112,6 +130,7 @@ function Abierta({ c, again, src, onClose }: { c: Card; again: boolean; src: Sou
         </>}
       </div>
       <p className="rg-date">{dayLabel(c.at, src.meta.off)}</p>
+      </div>
     </div>
   )
 }

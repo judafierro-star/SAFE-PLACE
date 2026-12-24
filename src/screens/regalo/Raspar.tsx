@@ -10,8 +10,8 @@ export function Raspar({ done, onClear, children }: { done: boolean; onClear: ()
     if (!c || !g) return
     const { width: w, height: h } = c.getBoundingClientRect(), k = devicePixelRatio || 1
     c.width = w * k; c.height = h * k; g.scale(k, k)
-    g.fillStyle = '#6B46C9'; g.fillRect(0, 0, w, h)
-    g.fillStyle = '#8A68DD'
+    g.fillStyle = '#4B2FA0'; g.fillRect(0, 0, w, h)
+    g.fillStyle = '#6B4CC4'
     for (let y = 0; y < h; y += 22) for (let x = (y / 22) % 2 * 11; x < w; x += 22) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill() }
     g.fillStyle = '#fff'; g.font = '600 18px system-ui'; g.textAlign = 'center'; g.fillText('Raspa con el dedo', w / 2, h / 2 + 6)
   }, [])

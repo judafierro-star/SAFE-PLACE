@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { add, useList } from '../../data/store'
 import { EARLIEST, type GiftLog, type Meta } from '../../logic/regalo'
+import { Flor } from './Flor'
 import { Calendario, type Source } from './Calendario'
 
 /** Entrada al calendario en el inicio. No existe hasta que la nube lo permite. */
@@ -33,6 +34,7 @@ export default function Tarjeta() {
   }
   return <>
     <button className="rg-entry" onClick={() => setOpen(true)}>
+      <span className="rg-eflor"><Flor petals={meta.cards.filter(c => !c.secret).map(c => seen.has(c.id))} open={false} /></span>
       <b>Tus 18 💜</b><span>{fresh ? `${fresh} ${fresh === 1 ? 'casilla lista' : 'casillas listas'} para abrir` : 'Vuelve a ver tus casillas'}</span>
     </button>
     {open && <Calendario src={src} onClose={() => setOpen(false)} />}
