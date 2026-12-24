@@ -3,7 +3,7 @@ import { uid, useList } from '../../data/store'
 import { cloudWho, dropPic, readPic, saveCards, savePic, watchCards } from '../../firebase/gift'
 import { onSyncStatus } from '../../firebase/sync'
 import { shrinkImage } from '../../logic/posts'
-import { DAY, ZONES, atOf, byTime, chapters, fromTemplate, guideFor, hourLabel, isOldLayout, isReady, metaOf, relayout, samplePic, secretCard, withSamples, youtubeId, type Card, type GiftLog, type Pic } from '../../logic/regalo'
+import { DAY, ESCENAS, ZONES, atOf, byTime, chapters, fromTemplate, guideFor, hourLabel, isOldLayout, isReady, metaOf, relayout, samplePic, secretCard, withSamples, youtubeId, type Card, type GiftLog, type Pic } from '../../logic/regalo'
 import { Section, Sheet, toast } from '../../ui/kit'
 import { PageHead } from '../../ui/PageHead'
 import { Calendario, type Source } from './Calendario'
@@ -130,6 +130,9 @@ function Hoja({ card, all, off, onClose }: { card: Card; all: Card[]; off: numbe
         <label className="row"><span className="grow">Día</span><input className="field" type="date" min={DAY} value={c.date} onChange={e => set({ date: e.target.value })} /></label>
         <label className="row"><span className="grow">Hora</span><input className="field" type="time" value={c.time} onChange={e => set({ time: e.target.value })} /></label>
         <label className="row"><span className="grow">Pista</span><input className="field" value={c.hint} onChange={e => set({ hint: e.target.value })} placeholder="Se ve aunque esté cerrada" /></label>
+        <label className="row"><span className="grow">Quién habla</span><input className="field" value={c.who ?? ''} onChange={e => set({ who: e.target.value })} placeholder="Nombre en grande" /></label>
+        <label className="row"><span className="grow">Escena</span><select className="field" value={c.esc ?? ''} onChange={e => set({ esc: e.target.value })}>{Object.entries(ESCENAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="row"><span className="grow">Frase a la vista</span><input className="field" value={c.nota ?? ''} onChange={e => set({ nota: e.target.value })} placeholder="Opcional" /></label>
         <label className="row"><span className="grow">Es un cupón</span><input type="checkbox" className="toggle" checked={c.coupon} onChange={e => set({ coupon: e.target.checked })} /></label>
       </div>
       <Section title={c.coupon ? 'Vale por…' : 'Mensaje o carta'}><div className="group"><textarea className="field" style={area} value={c.text} onChange={e => set({ text: e.target.value })} aria-label="Texto" /></div></Section>

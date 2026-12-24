@@ -7,7 +7,7 @@ it('opens at midnight of the city where she is', () => {
   expect(hourLabel(atOf('2026-12-31', '00:01', -4), -4)).toBe('12:01 a. m.'); expect(hourLabel(atOf('2026-12-31', '13:00', -5), -5)).toBe('1:00 p. m.')
 })
 it('the index hides empty cards, titles and content', () => {
-  const t = fromTemplate(-5); expect(t).toHaveLength(18); expect(chapters(t)).toHaveLength(7)
+  const t = fromTemplate(-5); expect(t).toHaveLength(18); expect(chapters(t)).toHaveLength(6)
   t[3].text = 'secreto'
   const m = metaOf(t, -5)
   expect(m.cards).toHaveLength(1); expect(JSON.stringify(m)).not.toContain('secreto'); expect(m.cards[0]).not.toHaveProperty('title')

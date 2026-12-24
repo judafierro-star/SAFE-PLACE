@@ -8,9 +8,11 @@ export interface Card {
   text: string; video: string; coupon: boolean; pics: Pic[]; at: number
   /** Casilla final: se abre al completar la flor, y nunca antes de su hora. */
   secret?: boolean
+  /** Quién habla en esa pantalla, su escena y una frase que se ve sin abrirla. */
+  who?: string; esc?: string; nota?: string
 }
 /** Lo único que se ve de una casilla cerrada: ni título ni contenido. */
-export interface Door { id: string; at: number; ch: string; icon: string; hint: string; secret?: boolean }
+export interface Door { id: string; at: number; ch: string; icon: string; hint: string; secret?: boolean; who?: string; esc?: string; nota?: string }
 export interface Meta { cards: Door[]; off: number }
 /** Lo que hace quien recibe: abrir, responder o usar un cupón. */
 export interface GiftLog extends Base { card: string; title: string; kind: 'visto' | 'mensaje' | 'cupon'; text?: string }
@@ -36,7 +38,7 @@ export const isReady = (c: Pick<Card, 'text' | 'video' | 'pics'>) => !!(c.text.t
 export const byTime = (a: { at: number; id: string }, b: { at: number; id: string }) => a.at - b.at || a.id.localeCompare(b.id)
 
 export function metaOf(cards: Card[], off: number): Meta {
-  return { off, cards: cards.filter(isReady).sort(byTime).map(({ id, at, ch, icon, hint, secret }) => ({ id, at, ch, icon, hint, ...(secret ? { secret } : {}) })) }
+  return { off, cards: cards.filter(isReady).sort(byTime).map(({ id, at, ch, icon, hint, secret, who, esc, nota }) => ({ id, at, ch, icon, hint, ...(secret ? { secret } : {}), ...(who ? { who } : {}), ...(esc ? { esc } : {}), ...(nota ? { nota } : {}) })) }
 }
 /** Agrupa en capítulos seguidos, en orden de apertura. */
 export function chapters<T extends { ch: string }>(cards: T[]) {
@@ -60,36 +62,38 @@ export function youtubeId(url: string) {
   return /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/.exec(url)?.[1] ?? ''
 }
 
-type T = [ch: string, time: string, icon: string, title: string, hint: string, guide: string, coupon?: boolean]
-/** Punto de partida editable. Genérico a propósito: nada personal en el código. */
+/** Escenas que se pueden elegir para cada pantalla. */
+export const ESCENAS: Record<string, string> = { '': 'Según la hora', linternas: 'Linternas en el cielo', nacer: 'Cuna de luna', venezuela: 'Venezuela', crecer: 'Una flor que crece', vitral: 'Danza en la iglesia', infancia: 'Campo de su niñez', cielo: 'El cielo y la cruz', mapa: 'Viaje en el mapa', noche: 'Noche', amanecer: 'Amanecer', danza: 'Escenario', jardin: 'Campo de girasoles', gente: 'Entre nubes', logro: 'La montaña', fiesta: 'Fuegos artificiales' }
+
+type T = [ch: string, time: string, icon: string, title: string, hint: string, guide: string, who: string, esc: string, coupon?: boolean]
+/** Punto de partida editable: una pantalla por persona. Genérico a propósito: nada personal en el código. */
 export const TEMPLATE: T[] = [
-  ['Ya eres legal', '00:01', '💜', 'Mi mensaje', 'Lo primero de tu día', 'Corto, 3 o 4 líneas: felicítala y cuéntale que hoy se abre algo cada cierto tiempo.'],
-  ['Ya eres legal', '00:01', '💌', 'Mi carta', 'Para leer despacito', 'Un recuerdo, algo que admiras de ella y algo que quieres vivir juntos.'],
-  ['Ya eres legal', '00:01', '🎟️', 'Tu primer cupón', 'Vale por algo rico', 'Algo fácil de cumplir hoy mismo, aunque estén lejos.', true],
-  ['De dónde vengo', '07:00', '🏡', 'El día que naciste', 'Quienes te vieron primero', 'Video o audio de sus papás y una foto de bebé.'],
-  ['De dónde vengo', '07:00', '🌎', 'Tu nombre y tu tierra', 'Todo tiene un porqué', 'Por qué la llamaron así, su comida y sus costumbres.'],
-  ['De dónde vengo', '07:00', '👯', 'Tu hermana', 'Tu cómplice', 'Video con una anécdota que solo ellas sepan.'],
-  ['Mi niña chiquita', '10:00', '🧸', 'Tus fotos, año por año', 'Mira esos cachetes', 'De 8 a 12 fotos en orden. Si pones la edad, ella juega a adivinarla.'],
-  ['Mi niña chiquita', '10:00', '🩰', 'La bailarina', 'Ponte de puntitas', 'Fotos de danza, sus zapatillas y una frase de quien la vio bailar.'],
-  ['Mi niña chiquita', '10:00', '🌱', 'Carta a tu niña', 'Ella siempre va a estar', 'Háblale a la niña que fue: qué le gustaría saber de quien es hoy.'],
-  ['Lo que me hace yo', '13:00', '🐾', 'Tus cosas favoritas', 'Tu mundo de todos los días', 'Fotos de sus mascotas, su comida, sus colores. Que sea divertida.'],
-  ['Lo que me hace yo', '13:00', '🎧', 'Tu música', 'Dale play', 'Enlace de una playlist en Video y una frase por canción en Mensaje.'],
-  ['Lo que me hace yo', '13:00', '🙏', 'Tu fe', 'Lo que te sostiene', 'Su versículo leído en voz alta por alguien que ama, o una oración.'],
-  ['Mi gente', '16:00', '✈️', 'Desde lejos', 'Cruzó el mar para llegar', 'Video de quienes viven en otro país.'],
-  ['Mi gente', '16:00', '🫶', 'Tus amigos', 'Los de siempre', 'Un solo video con todos, o el mejor aquí y los demás en otras casillas.'],
-  ['Lo que he logrado', '18:00', '🎓', 'Todo lo que superaste', 'Mira todo lo que pudiste', 'La U y sus procesos, contados desde el orgullo.'],
-  ['Lo que he logrado', '18:00', '⭐', '18 razones para admirarte', 'Créetelo', 'Una frase por persona, con su nombre. Numéralas del 1 al 18.'],
-  ['Lo que viene', '20:00', '🎬', 'Mi video', 'El cierre', 'Un minuto mirando a la cámara. Imperfecto está bien.'],
-  ['Lo que viene', '20:00', '🎟️', 'Cupones para los dos', 'Para el año que empieza', 'Un plan para el próximo año. Invítala a escribir aquí abajo una carta a la Sai de 25.', true],
+  ['Ya eres legal', '00:01', '💜', 'Mi mensaje', 'Lo primero de tu día', 'Corto, 3 o 4 líneas: felicítala y cuéntale que hoy se abre algo cada cierto tiempo.', 'Juanda', 'linternas'],
+  ['Ya eres legal', '00:01', '💌', 'Mi carta', 'Para leer despacito', 'Un recuerdo, algo que admiras de ella y algo que quieres vivir juntos.', 'Juanda', 'noche'],
+  ['Ya eres legal', '00:01', '🎟️', 'Tu primer cupón', 'Vale por algo rico', 'Algo fácil de cumplir hoy mismo, aunque estén lejos.', 'De Juanda para ti', 'gente', true],
+  ['De dónde vengo', '07:00', '🏡', 'El día que naciste', 'Quienes te vieron primero', 'Video o audio de sus papás: cómo fue ese día. Una foto de bebé.', 'Tus papás', 'nacer'],
+  ['De dónde vengo', '07:00', '🌎', 'Tu tierra', 'Todo tiene un porqué', 'De dónde viene su familia, su comida, sus costumbres y por qué la llamaron así.', 'Tus raíces', 'venezuela'],
+  ['De dónde vengo', '07:00', '👯', 'Tu hermana', 'Tu cómplice', 'Video con una anécdota de niñas que solo ellas sepan.', 'Tu hermana', 'amanecer'],
+  ['Mi niña chiquita', '10:00', '🧸', 'Tus fotos, año por año', 'Mírate crecer', 'De 8 a 12 fotos en orden. Si pones la edad, ella juega a adivinarla.', 'La niña que fuiste', 'crecer'],
+  ['Mi niña chiquita', '10:00', '🩰', 'Danzar para Dios', 'Tu forma de adorar', 'Fotos o video danzando en la iglesia y una frase de quien la vio.', 'La que danza', 'vitral'],
+  ['Mi niña chiquita', '10:00', '🌱', 'Carta a tu niña', 'Ella siempre va a estar', 'Háblale a la niña que fue: qué le dolió, qué soñaba y qué le gustaría saber de quien es hoy.', 'Para la Sai chiquita', 'infancia'],
+  ['Cómo crecí', '13:00', '⭐', 'Las veces que fuiste valiente', 'Mira cuánto has crecido', 'Tres o cuatro momentos difíciles y qué aprendió en cada uno.', 'La que se levantó', 'logro'],
+  ['Cómo crecí', '13:00', '🐾', 'Tus cosas favoritas', 'Los que te hacen reír', 'Fotos de sus mascotas, su comida, su música. Que sea divertida.', 'Tus consentidos', 'jardin'],
+  ['Cómo crecí', '13:00', '🙏', 'Tu fe', 'Lo que te sostiene', 'Su versículo leído en voz alta por alguien que ama, y una oración por sus 18.', 'Lo que Dios dice de ti', 'cielo'],
+  ['Mi gente', '16:00', '✈️', 'Desde lejos', 'Un viaje muy largo', 'Video de quien vive en otro país. Antes se ve el viaje en el mapa.', 'Desde Alemania', 'mapa'],
+  ['Mi gente', '16:00', '🎧', 'Primer amigo', 'Tiene algo que decirte', 'Escribe su nombre en «Quién habla» y pega su video.', 'Alguien que te quiere', 'gente'],
+  ['Mi gente', '16:00', '🎈', 'Segundo amigo', 'Se acuerda de todo', 'Escribe su nombre en «Quién habla» y pega su video.', 'Otra persona que te quiere', 'danza'],
+  ['Mi gente', '16:00', '🫶', 'Tercer amigo', 'Los de siempre', 'Escribe su nombre en «Quién habla» y pega su video.', 'Y alguien más', 'noche'],
+  ['Lo que viene', '18:00', '🎓', 'Todo lo que superaste', 'Mira todo lo que pudiste', 'La U y sus procesos, contados desde el orgullo.', 'La universitaria', 'logro'],
+  ['Lo que viene', '20:00', '🎬', 'Mi video', 'El cierre', 'Un minuto mirando a la cámara. Imperfecto está bien.', 'Juanda', 'fiesta'],
 ]
-/** Títulos de la primera distribución que ya no se usan. */
-const OLD = ['Papá y mamá', 'Cuando eras chiquita', 'Carta para tu niña', 'Tus primeras veces', 'Tu recorrido', 'Otro cupón', 'Más gente que te quiere', 'Tu esfuerzo en la U', 'Lo que admiramos de ti']
+const OLD = ['Papá y mamá', 'Cuando eras chiquita', 'Carta para tu niña', 'Tus primeras veces', 'Tu recorrido', 'Otro cupón', 'Más gente que te quiere', 'Tu esfuerzo en la U', 'Lo que admiramos de ti', 'Tu nombre y tu tierra', 'La bailarina', 'Tu música', 'Tus amigos', '18 razones para admirarte', 'Cupones para los dos']
 export const guideFor = (title: string) => title === 'Floreció' ? 'Lo más especial del día. Se abre cuando ella complete todos los pétalos, y nunca antes de su hora.' : TEMPLATE.find(t => t[3] === title)?.[5] ?? ''
 export const isOldLayout = (cards: Card[]) => cards.some(c => !isReady(c) && OLD.includes(c.title))
 /** Pasa a la distribución nueva solo las casillas vacías; las que ya tienen algo no se tocan. */
 export const relayout = (cards: Card[], off: number) => { const t = fromTemplate(off); return cards.map(c => isReady(c) ? c : t.find(x => x.id === c.id) ?? c) }
-export const fromTemplate = (off: number): Card[] => TEMPLATE.map(([ch, time, icon, title, hint, , coupon], i) => ({
-  id: `c${String(i + 1).padStart(2, '0')}`, ch, time, icon, title, hint, coupon: !!coupon, date: DAY, text: '', video: '', pics: [], at: atOf(DAY, time, off),
+export const fromTemplate = (off: number): Card[] => TEMPLATE.map(([ch, time, icon, title, hint, , who, esc, coupon], i) => ({
+  id: `c${String(i + 1).padStart(2, '0')}`, ch, time, icon, title, hint, who, esc, ...(esc === 'fiesta' ? { nota: 'Suben con sonido, pero explotan en silencio.' } : {}), coupon: !!coupon, date: DAY, text: '', video: '', pics: [], at: atOf(DAY, time, off),
 }))
 /** La 19: el centro de la flor. */
 export const secretCard = (off: number): Card => ({
