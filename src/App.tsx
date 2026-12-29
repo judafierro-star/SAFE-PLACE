@@ -1,6 +1,7 @@
 import { QuickAdd } from './ui/QuickAdd'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
+import { Espera } from './ui/Espera'
 import { useSession } from './auth/session'
 import { useSettings } from './data/settings'
 import { Chooser } from './screens/Chooser'
@@ -99,6 +100,7 @@ export default function App() {
       <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />
       <ToastHost />
       {who === 's' && <LegalBanner />}
+      <Espera who={who} />
       {!page && tab === 'hoy' && <QuickAdd who={who} />}
     </div>
     </NavCtx.Provider>

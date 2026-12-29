@@ -29,3 +29,4 @@ Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi
 Dirección: https://nuestro-safeplace.web.app (sitio adicional; scripts/site.mjs + deploy.yml). La antigua safe-place-d8586.web.app sirve la misma app; cada dirección guarda sus datos locales aparte.
 
 Notes: repo is public (unlimited Actions minutes). Firestore rules live in firestore.rules and are deployed by deploy.yml. The service account key should be rotated (it was pasted in chat); the GitHub secret FIREBASE_SERVICE_ACCOUNT is used by deploy and notify workflows.
+- `src/ui/Espera.tsx` + `src/logic/espera.ts`: cuenta regresiva de un solo día (30 dic, hora de Colombia) para s; j la previsualiza con `?espera`.
