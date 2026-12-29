@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts' } }))
-import { sendDue } from '../functions/src/send'
+import { sendDue, sendNow } from '../functions/src/send'
 
 const D = (s: string) => new Date(s + ':00')
 let docs: Record<string, any>, reads: number
 const snap = (l: [string, any][]) => { reads += l.length; return { docs: l.map(([id, x]) => ({ id: id.slice(6), data: () => x })) } }
 const db: any = {
-  doc: (p: string) => ({ get: async () => ({ data: () => docs[p] }), set: async (v: any) => { docs[p] = v }, delete: async () => { delete docs[p] } }),
+  doc: (p: string) => ({ get: async () => ({ data: () => docs[p] }), set: async (v: any, o?: any) => { docs[p] = o?.merge ? { ...docs[p], marks: { ...docs[p]?.marks, ...v.marks } } : v }, delete: async () => { delete docs[p] } }),
   collection: () => ({ where: (f: string, _: string, v: any) => ({ get: async () => snap(Object.entries(docs).filter(([k, x]) => k.startsWith('items/') && (f === 'col' ? v.includes(x.col) : x.data.updated > v))) }) }),
 }
 const put = (col: string, id: string, by: string, data: any) => { docs[`items/${col}~${id}`] = { col, by, vis: 'compartido', data: { id, by, vis: 'compartido', ts: 0, updated: 0, ...data } } }
@@ -38,4 +38,22 @@ it('backup run steps aside when the function already checked', async () => {
 it('removes a device whose token expired', async () => {
   post('new', '2026-12-10T10:03'); send.mockRejectedValue({ code: 'messaging/registration-token-not-registered' })
   await run('2026-12-10T10:05'); expect(docs['items/devices~d1']).toBeUndefined()
+})
+
+const now = (id: string, at: string, before?: any) => sendNow(db, { send } as any, before, docs[`items/posts~${id}`], D(at))
+it('notifies a message at once and the scheduled run does not repeat it', async () => {
+  post('a', '2026-12-10T10:03'); await now('a', '2026-12-10T10:03'); await now('a', '2026-12-10T10:03'); await run('2026-12-10T10:06')
+  expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
+})
+it('notifies a new reply, but not a reaction, an edit or an old import', async () => {
+  put('posts', 'b', 'j', { text: 'x', seen: {}, replies: [] }); const before = docs['items/posts~b'], t = D('2026-12-10T10:04').getTime()
+  await now('b', '2026-12-10T10:04', before)
+  docs['items/posts~b'] = { ...before, data: { ...before.data, replies: [{ by: 's', text: 'Hola', ts: t }] } }
+  await now('b', '2026-12-10T10:04', before); expect(titles()).toEqual(['💬 Saimar te respondió'])
+  post('old', '2026-12-01T10:00'); await now('old', '2026-12-10T10:05'); expect(send).toHaveBeenCalledTimes(1)
+})
+it('at night the instant notice waits for the morning', async () => {
+  docs['meta/notify'].lastRun = D('2026-12-10T21:59').toISOString()
+  post('n', '2026-12-10T23:00'); await now('n', '2026-12-10T23:00'); expect(send).not.toHaveBeenCalled()
+  await run('2026-12-11T06:31'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
 })

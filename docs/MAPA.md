@@ -20,7 +20,7 @@ Contador al 31 + banner «¡Ya eres legal!» (src/ui/Legal.tsx, solo Saimar); Mi
 ## Next
 1. Calendario de casillas (31 dic): `src/logic/regalo.ts`, `src/firebase/gift.ts`, `src/screens/regalo/`. Contenido solo en Firestore (`gift`, `giftpics`, sellado por `openAt` en las reglas); nunca en el código, el repo es público. Respuestas en `items` col `cumple`.
 2. Crear secretos BACKUP_KEY, ICAL_TOKEN_J, ICAL_TOKEN_S y probar los workflows.
-3. Avisos puntuales: cron-job.org despierta notify.yml cada 10 min (docs/AVISOS.md). La función de Firebase `avisos` queda sin activar (requiere Blaze).
+3. Avisos: funciones `avisos` y `alInstante` (functions/src), se activan con scripts/activar-avisos.sh (docs/AVISOS.md); notify.yml es el respaldo.
    Rendimiento: pantallas con lazy() en App.tsx y sync.ts cargado aparte; sync solo refresca colecciones que cambian; notify.ts lee solo las colecciones que usa.
 4. Pendiente opcional: push de reacciones (necesita timestamp en rx); «leído» de mensajitos solo por dispositivo.
 

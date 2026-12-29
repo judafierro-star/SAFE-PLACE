@@ -5,12 +5,16 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import type { Messaging } from 'firebase-admin/messaging'
 import type { Person } from '../../src/data/types'
-import { DEFAULT_PREFS, allowed, compute, hm, inQuiet, type Prefs } from '../../src/logic/notify'
+import { DEFAULT_PREFS, allowed, compute, hm, inQuiet, type Note, type Prefs } from '../../src/logic/notify'
 
 interface Item { col: string; by: Person; data: any }
 interface Options { dry?: boolean; /** No hacer nada si ya se revisó hace menos de estos minutos. */ skipIfWithin?: number }
 const MAX = 14 * 3600e3
 const GIFT_FROM = Date.UTC(2026, 11, 30, 10)
+
+/** Marca de un aviso que ya salió al instante, para que la revisión no lo repita. */
+const instantMark = (n: Note) => `now-${n.tag}`
+const message = (token: string, n: Note) => ({ token, webpush: { headers: { Urgency: 'high', TTL: '7200' }, data: { title: n.title, body: n.body, url: n.url, tag: n.tag }, fcmOptions: { link: n.url } } })
 
 /** ¿La ventana (last, now] incluye esta hora de hoy? */
 const crosses = (h: number, last: Date, now: Date) => { const d = new Date(now); d.setHours(h, 0, 0, 0); return d > last && d <= now }
@@ -64,10 +68,11 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
 
   let sent = 0
   for (const n of notes) for (const dv of devices.filter(d => d.who === n.who)) {
+    if (meta?.marks?.[instantMark(n)]) continue
     if (!allowed(n, dv.prefs, now)) continue
     if (opt.dry) { console.log('[dry]', n.who, n.type); continue }
     try {
-      await messaging.send({ token: dv.token, webpush: { headers: { Urgency: 'high', TTL: '7200' }, data: { title: n.title, body: n.body, url: n.url, tag: n.tag }, fcmOptions: { link: n.url } } })
+      await messaging.send(message(dv.token, n))
       sent++
       if (n.mark) marks[n.mark] = now.toISOString()
     } catch (e: any) {
@@ -75,6 +80,39 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
       if (e.code === 'messaging/registration-token-not-registered' || e.code === 'messaging/invalid-argument') await db.doc(`items/${dv.docId}`).delete()
     }
   }
-  if (!opt.dry) await metaRef.set({ lastRun: now.toISOString(), at: FieldValue.serverTimestamp(), marks: { ...(meta?.marks ?? {}), ...marks } })
+  // Las marcas de avisos instantáneos solo sirven unos días.
+  const old = Object.fromEntries(Object.entries(meta?.marks ?? {}).filter(([k, v]) => !k.startsWith('now-') || now.getTime() - new Date(v as string).getTime() < 2 * 864e5))
+  if (!opt.dry) await metaRef.set({ lastRun: now.toISOString(), at: FieldValue.serverTimestamp(), marks: { ...old, ...marks } })
   return `window ${last.toISOString()} → ${now.toISOString()}: ${notes.length} notes, ${sent} sent, ${devices.length} devices`
+}
+
+/** Lo que se avisa apenas ocurre; el resto (horas, presupuesto, ánimo) lo ve la revisión programada. */
+export const INSTANT = ['posts', 'prayedfor', 'cumple']
+
+/** Aviso inmediato por un dato que se acaba de guardar: mensaje, respuesta, «Oré por ti» o respuesta a una casilla. */
+export async function sendNow(db: Firestore, messaging: Pick<Messaging, 'send'>, before: Item | undefined, after: Item | undefined, now = new Date()) {
+  if (!after || !INSTANT.includes(after.col)) return 'nothing'
+  const newest = (i?: Item) => Math.max(0, ...(i?.data?.replies ?? []).map((r: any) => r.ts))
+  const ts: number = !before ? after.data.ts : after.col === 'posts' && newest(after) > newest(before) ? newest(after) : 0
+  // Lo viejo (una importación o un celular que estuvo días sin internet) no se avisa como nuevo.
+  if (!ts || now.getTime() - ts > 6 * 3600e3) return 'nothing'
+  const item = { ...after.data, by: after.by }
+  const all = async (col: string) => (await db.collection('items').where('col', 'in', [col]).get()).docs
+  const [devs, prof, metaDoc] = await Promise.all([all('devices'), db.doc('docs/profiles').get(), db.doc('meta/notify').get()])
+  const profiles = prof.data()?.v ?? {}, sent = metaDoc.data()?.marks ?? {}
+  const at = new Date(Math.max(now.getTime(), ts)) // el reloj del celular puede ir un poco adelantado
+  const notes = compute({
+    habits: [], events: [], checks: {}, since: '2024-12-14', names: { j: profiles.j?.name ?? 'Juanda', s: profiles.s?.name ?? 'Saimar' },
+    posts: after.col === 'posts' ? [item] : [], prayed: after.col === 'prayedfor' ? [item] : [], giftLogs: after.col === 'cumple' ? [item] : [],
+  }, at, new Date(ts - 1)).filter(n => ['muro', 'respuestas', 'ore'].includes(n.type) && !n.tag.startsWith('g-') && !sent[instantMark(n)])
+  let ok = 0
+  for (const n of notes) for (const d of devs) {
+    const dv = d.data() as Item, prefs = { ...DEFAULT_PREFS, ...dv.data.prefs } as Prefs
+    if (dv.by !== n.who || !allowed(n, prefs, now)) continue
+    try {
+      await messaging.send(message(dv.data.token, n)); ok++
+      await db.doc('meta/notify').set({ marks: { [instantMark(n)]: now.toISOString() } }, { merge: true })
+    } catch (e: any) { console.error('instant send failed', n.who, e.code) }
+  }
+  return `${ok} sent`
 }
