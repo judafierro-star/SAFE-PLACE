@@ -6,6 +6,7 @@
 - `notify.yml` en GitHub queda de respaldo. Solo no alcanza: GitHub se salta la mayoría de las revisiones (3 al día en vez de 54).
 
 Activar o actualizar: en Cloud Shell, con la cuenta dueña, correr `scripts/activar-avisos.sh`. Pasa el proyecto a Blaze (pregunta antes), crea la alerta de gasto y publica.
+Al final corre `scripts/revisar-avisos.sh`: da a las funciones permiso de leer Firestore y mandar FCM, y comprueba que corran.
 Así la cuenta de servicio de GitHub no necesita permisos nuevos. `functions.yml` no publica mientras no los tenga: tras cambiar la lógica de avisos, volver a correr el script.
 
 ## Reloj externo (descartado, cron-job.org)

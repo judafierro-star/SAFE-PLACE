@@ -34,7 +34,7 @@ npm ci --prefix functions --no-audit --no-fund --silent
 echo "4/4 Publicar (la primera vez Google tarda en dar permisos y puede fallar una o dos veces)"
 for i in 1 2 3 4; do
   if npx -y firebase-tools@16 deploy --only functions --project $P --force; then
-    echo; echo "✅ LISTO. Los avisos de Safe Place ya salen al instante."; exit 0
+    echo; exec bash scripts/revisar-avisos.sh
   fi
   [ $i -lt 4 ] && { echo "Intento $i no pasó. Espero 90 segundos y pruebo otra vez…"; sleep 90; }
 done
