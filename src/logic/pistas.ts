@@ -131,7 +131,7 @@ export function arma(t0: number[]): number[] {
 export const pegadas = (n: number, a: number, b: number) => Math.abs(a % n - b % n) + Math.abs((a / n | 0) - (b / n | 0)) === 1
 
 // --- niveles fijos de los juegos nuevos
-export const SECRETAS = [['NOCHE', 'BRISA'], ['MAGIA', 'LISTA']]
+export const SECRETAS = [['BANJO', 'DISCO'], ['MORAT', 'NOCHE']]
 const cl = (s: string): Clave[] => s.split(' ').map(x => ({ k: ({ a: 'antes', p: 'pegada', l: 'lejos', n: 'no', d: 'dos' } as const)[x[0] as 'a'], a: +x[1], b: +x[2] }))
 export const FILAS = [{ sol: [4, 0, 2, 1, 3], c: cl('l23 p13 n02 a03 n32 a40') }, { sol: [3, 5, 4, 1, 0, 2], c: cl('a40 a34 n11 p02 d15 a02 l04') }]
 export const ROMPE = [[2, 7, 0, 1, 6, 3, 5, 4, 8], [1, 2, 4, 8, 5, 3, 6, 7, 0], [0, 3, 1, 8, 4, 6, 5, 7, 2]]
