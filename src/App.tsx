@@ -2,6 +2,7 @@ import { QuickAdd } from './ui/QuickAdd'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
 import { Espera } from './ui/Espera'
+import { SinSilencio } from './ui/SinSilencio'
 import { useSession } from './auth/session'
 import { useSettings } from './data/settings'
 import { Chooser } from './screens/Chooser'
@@ -101,6 +102,7 @@ export default function App() {
       <ToastHost />
       {who === 's' && <LegalBanner />}
       <Espera who={who} />
+      <SinSilencio who={who} />
       {!page && tab === 'hoy' && <QuickAdd who={who} />}
     </div>
     </NavCtx.Provider>

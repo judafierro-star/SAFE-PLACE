@@ -12,9 +12,10 @@ import type { GiftLog } from './regalo'
 export interface Prefs {
   habits: boolean; agenda: boolean; muro: boolean; resumen: boolean
   respuestas: boolean; ore: boolean; presupuesto: boolean; diezmo: boolean; animo: boolean
+  /** Sin uso: iguales = nunca callar. Se guardan así para las versiones viejas del servidor. */
   quietFrom: string; quietTo: string
 }
-export const DEFAULT_PREFS: Prefs = { habits: true, agenda: true, muro: true, resumen: true, respuestas: true, ore: true, presupuesto: true, diezmo: true, animo: true, quietFrom: '22:00', quietTo: '06:30' }
+export const DEFAULT_PREFS: Prefs = { habits: true, agenda: true, muro: true, resumen: true, respuestas: true, ore: true, presupuesto: true, diezmo: true, animo: true, quietFrom: '00:00', quietTo: '00:00' }
 export interface Note {
   who: Person; type: keyof Omit<Prefs, 'quietFrom' | 'quietTo'>; title: string; body: string; url: string; tag: string
   /** Si existe, el aviso se manda una sola vez: el envío guarda esta marca en meta/notify cuando se entrega. */
@@ -40,9 +41,7 @@ export function lowStreak(moods: Record<string, { v: number }>, p: Person, t: st
 }
 const TITHE = /diezmo|ofrenda/i
 
-export const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const at = (date: string, time: string) => { const [y, m, d] = date.split('-').map(Number); const [h, mi] = time.split(':').map(Number); return new Date(y, m - 1, d, h, mi) }
-export const inQuiet = (t: string, p: Prefs) => p.quietFrom <= p.quietTo ? t >= p.quietFrom && t < p.quietTo : t >= p.quietFrom || t < p.quietTo
 
 export function compute(d: NotifyData, now: Date, last: Date): Note[] {
   const out: Note[] = []
@@ -124,8 +123,8 @@ export function compute(d: NotifyData, now: Date, last: Date): Note[] {
   return out
 }
 
-/** Filtra por preferencias y horas de silencio de cada dispositivo. */
-export function allowed(n: Note, prefs: Prefs, now: Date) {
-  return prefs[n.type] !== false && !inQuiet(hm(now), prefs)
+/** ¿El dispositivo quiere este tipo de aviso? A cualquier hora: no hay horas de silencio. */
+export function allowed(n: Note, prefs: Prefs) {
+  return prefs[n.type] !== false
 }
 export { addDays }

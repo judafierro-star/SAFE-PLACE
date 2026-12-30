@@ -50,7 +50,7 @@ export function NotificacionesSection({ who }: { who: Person }) {
     setPerm(pushState()); setBusy(false)
   }
 
-  let footer = 'Llegan aunque la app esté cerrada. Pueden tardar: el servicio gratuito que las envía a veces pasa horas sin revisar.'
+  let footer = 'Llegan aunque la app esté cerrada. Llegan a cualquier hora, de día y de noche.'
   if (isIOS() && !isStandalone()) footer = 'En iPhone primero agrega Safe Place a la pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde el ícono.'
   else if (!u) footer = 'Entra con Google (arriba) para recibir notificaciones.'
 
@@ -67,8 +67,6 @@ export function NotificacionesSection({ who }: { who: Person }) {
             <label key={k} className="row"><span className="grow">{l}<span className="sub">{d}</span></span>
               <input type="checkbox" className="toggle" checked={prefs[k] !== false} onChange={e => set({ [k]: e.target.checked })} /></label>
           ))}
-          <label className="row"><span className="grow">Silencio desde</span><input className="field" type="time" value={prefs.quietFrom} onChange={e => set({ quietFrom: e.target.value })} /></label>
-          <label className="row"><span className="grow">Hasta</span><input className="field" type="time" value={prefs.quietTo} onChange={e => set({ quietTo: e.target.value })} /></label>
           <button className="row" onClick={() => testLocal().catch(e => toast(e.message))}><span className="grow" style={{ color: 'var(--accent)' }}>Probar en este teléfono</span></button>
           <button className="row" onClick={enable}><span className="grow det">Registrar este dispositivo otra vez</span></button>
         </>}

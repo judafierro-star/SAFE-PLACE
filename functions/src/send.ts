@@ -6,7 +6,7 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import type { Messaging } from 'firebase-admin/messaging'
 import type { Person } from '../../src/data/types'
 import { porAvisar } from '../../src/logic/espera'
-import { DEFAULT_PREFS, allowed, compute, hm, inQuiet, type Note, type Prefs } from '../../src/logic/notify'
+import { DEFAULT_PREFS, allowed, compute, type Note, type Prefs } from '../../src/logic/notify'
 
 interface Item { col: string; by: Person; data: any }
 interface Options { dry?: boolean; /** No hacer nada si ya se revisó hace menos de estos minutos. */ skipIfWithin?: number }
@@ -58,9 +58,6 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
     if (ok) { marks[pMark] = now.toISOString(); await metaRef.set({ marks }, { merge: true }) }
   }
 
-  // En horas de silencio de todos no se avanza la marca: lo de la noche llega en la mañana.
-  if (devices.every(d => inQuiet(hm(now), d.prefs))) return 'quiet hours: window kept'
-
   // Pocas lecturas: hábitos y eventos siempre; del resto, solo lo que cambió desde la última revisión.
   await load(['habits', 'events'])
   ;(await db.collection('items').where('data.updated', '>', last.getTime()).get()).docs.forEach(d => items.set(d.id, d.data() as Item))
@@ -80,7 +77,7 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
   let sent = 0
   for (const n of notes) for (const dv of devices.filter(d => d.who === n.who)) {
     if (meta?.marks?.[instantMark(n)]) continue
-    if (!allowed(n, dv.prefs, now)) continue
+    if (!allowed(n, dv.prefs)) continue
     if (opt.dry) { console.log('[dry]', n.who, n.type); continue }
     try {
       await messaging.send(message(dv.token, n))
@@ -119,7 +116,7 @@ export async function sendNow(db: Firestore, messaging: Pick<Messaging, 'send'>,
   let ok = 0
   for (const n of notes) for (const d of devs) {
     const dv = d.data() as Item, prefs = { ...DEFAULT_PREFS, ...dv.data.prefs } as Prefs
-    if (dv.by !== n.who || !allowed(n, prefs, now)) continue
+    if (dv.by !== n.who || !allowed(n, prefs)) continue
     try {
       await messaging.send(message(dv.data.token, n)); ok++
       await db.doc('meta/notify').set({ marks: { [instantMark(n)]: now.toISOString() } }, { merge: true })

@@ -24,11 +24,11 @@ it('sends a new message once and reads only recent posts', async () => {
   await run('2026-12-10T10:05'); await run('2026-12-10T10:10')
   expect(titles()).toEqual(['💌 Saimar te dejó un mensaje']); expect(reads).toBeLessThan(6)
 })
-it('keeps night messages for the morning, including surprises for today', async () => {
-  docs['meta/notify'].lastRun = D('2026-12-10T21:55').toISOString()
+it('sends night messages at night, even with old quiet hours saved', async () => {
+  put('devices', 'd1', 'j', { token: 't1', prefs: { quietFrom: '22:00', quietTo: '06:30' } })
+  docs['meta/notify'].lastRun = D('2026-12-10T22:55').toISOString()
   post('n', '2026-12-10T23:00'); post('gift', '2026-12-01T10:00', { until: '2026-12-11' })
-  expect(await run('2026-12-10T23:05')).toContain('quiet'); expect(send).not.toHaveBeenCalled()
-  await run('2026-12-11T06:30'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
+  await run('2026-12-10T23:05'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
   await run('2026-12-11T07:00'); expect(titles()).toContain('🎁 Tienes una sorpresa')
 })
 it('backup run steps aside when the function already checked', async () => {
@@ -52,12 +52,12 @@ it('notifies a new reply, but not a reaction, an edit or an old import', async (
   await now('b', '2026-12-10T10:04', before); expect(titles()).toEqual(['💬 Saimar te respondió'])
   post('old', '2026-12-01T10:00'); await now('old', '2026-12-10T10:05'); expect(send).toHaveBeenCalledTimes(1)
 })
-it('at night the instant notice waits for the morning', async () => {
+it('at night the instant notice also arrives at once, without repeating', async () => {
   docs['meta/notify'].lastRun = D('2026-12-10T21:59').toISOString()
-  post('n', '2026-12-10T23:00'); await now('n', '2026-12-10T23:00'); expect(send).not.toHaveBeenCalled()
-  await run('2026-12-11T06:31'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
+  post('n', '2026-12-10T23:00'); await now('n', '2026-12-10T23:00'); expect(send).toHaveBeenCalledTimes(1)
+  await run('2026-12-10T23:05'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
 })
-it('tells only s about each countdown hint, once, even late in quiet hours', async () => {
+it('tells only s about each countdown hint, once, at any hour', async () => {
   const U = (s: string) => new Date(`2026-12-30T${s}:00-05:00`), go = (s: string) => sendDue(db, { send } as any, U(s))
   put('devices', 'd2', 's', { token: 't2', prefs: { quietFrom: '20:00' } })
   docs['meta/notify'].lastRun = new Date('2026-12-29T23:51:00-05:00').toISOString()

@@ -1,4 +1,4 @@
-/** Avisos: `avisos` revisa cada 5 minutos, todo el día (de noche solo las casillas); `alInstante` avisa apenas se guarda algo. */
+/** Avisos: `avisos` revisa cada 5 minutos, todo el día y toda la noche; `alInstante` avisa apenas se guarda algo. */
 import '../../scripts/shim.mjs'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'

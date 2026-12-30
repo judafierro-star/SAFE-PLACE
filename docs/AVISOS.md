@@ -2,7 +2,7 @@
 
 **Elegido (2026-12-29): funciones de Firebase, plan Blaze.**
 - `alInstante`: mensaje, respuesta, «Oré por ti» o respuesta a una casilla, apenas se guarda.
-- `avisos`: revisa cada 5 minutos, todo el día; de noche solo avisa casillas que se abren.
+- `avisos`: revisa cada 5 minutos, todo el día y toda la noche. No hay horas de silencio (se quitaron el 2026-12-29).
 - `notify.yml` en GitHub queda de respaldo. Solo no alcanza: GitHub se salta la mayoría de las revisiones (3 al día en vez de 54).
 
 Activar o actualizar: en Cloud Shell, con la cuenta dueña, correr `scripts/activar-avisos.sh`. Pasa el proyecto a Blaze (pregunta antes), crea la alerta de gasto y publica.

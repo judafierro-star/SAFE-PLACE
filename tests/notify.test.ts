@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PREFS, allowed, compute, inQuiet, type NotifyData } from '../src/logic/notify'
+import { DEFAULT_PREFS, allowed, compute, type NotifyData } from '../src/logic/notify'
 
 const base = { vis: 'compartido' as const, ts: 0, updated: 0 }
 const data = (x: Partial<NotifyData> = {}): NotifyData => ({ habits: [], events: [], posts: [], checks: {}, names: { j: 'Juanda', s: 'Saimar' }, since: '2024-12-14', ...x })
@@ -25,13 +25,10 @@ describe('notifications', () => {
     expect(n).toHaveLength(1)
     expect(n[0]).toMatchObject({ who: 'j', title: '💌 Saimar te dejó un mensaje', body: 'Te amo' })
   })
-  it('respects quiet hours and preferences', () => {
-    expect(inQuiet('23:00', DEFAULT_PREFS)).toBe(true)
-    expect(inQuiet('06:00', DEFAULT_PREFS)).toBe(true)
-    expect(inQuiet('12:00', DEFAULT_PREFS)).toBe(false)
+  it('respects preferences at any hour', () => {
     const note = { who: 'j' as const, type: 'muro' as const, title: '', body: '', url: '', tag: '' }
-    expect(allowed(note, { ...DEFAULT_PREFS, muro: false }, D('2026-12-10T12:00'))).toBe(false)
-    expect(allowed(note, DEFAULT_PREFS, D('2026-12-10T12:00'))).toBe(true)
+    expect(allowed(note, { ...DEFAULT_PREFS, muro: false })).toBe(false)
+    expect(allowed(note, DEFAULT_PREFS)).toBe(true)
   })
 
   it('notifies replies, prayers (not own)', () => {
