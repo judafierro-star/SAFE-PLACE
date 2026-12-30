@@ -17,7 +17,7 @@ it('counts down to midnight and lights one bulb per hour', () => {
 })
 it('opens one hint at each hour', () => {
   const a = (h: string) => abiertas(faltan(Date.parse(`2026-12-30T${h}-05:00`)))
-  expect(['00:00:00', '07:59:59', '08:00:00', '09:30:00', '11:00:00', '12:30:00', '14:00:00', '15:30:00', '17:00:00', '18:30:00', '20:00:00', '21:44:59', '21:45:00'].map(a)).toEqual([0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10])
+  expect(['00:00:00', '07:59:59', '08:00:00', '09:30:00', '11:00:00', '12:30:00', '14:00:00', '15:30:00', '17:00:00', '18:30:00', '20:00:00', '21:44:59', '21:45:00'].map(a)).toEqual([1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10])
 })
 it('gives the ten letters of the last words, one per hint', () => {
   expect(PISTAS.map(p => p.letra).sort().join('')).toBe([...PALABRA].sort().join(''))

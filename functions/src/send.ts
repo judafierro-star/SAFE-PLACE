@@ -53,7 +53,7 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
   if (pista && !meta?.marks?.[pMark] && !opt.dry) {
     let ok = false
     for (const dv of devices.filter(d => d.who === 's')) {
-      try { await messaging.send({ token: dv.token, webpush: { headers: { Urgency: 'high', TTL: '4800' }, data: { title: '🎁 Se abrió una pista', body: pista.av, url: '/?go=hoy', tag: pMark }, fcmOptions: { link: '/?go=hoy' } } }); ok = true } catch (e: any) { console.error('pista push failed', e.code) }
+      try { await messaging.send({ token: dv.token, webpush: { headers: { Urgency: 'high', TTL: '4800' }, data: { title: pista.ti, body: pista.av, url: '/?go=hoy', tag: pMark }, fcmOptions: { link: '/?go=hoy' } } }); ok = true } catch (e: any) { console.error('pista push failed', e.code) }
     }
     if (ok) { marks[pMark] = now.toISOString(); await metaRef.set({ marks }, { merge: true }) }
   }

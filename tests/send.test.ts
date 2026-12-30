@@ -60,9 +60,9 @@ it('at night the instant notice waits for the morning', async () => {
 it('tells only s about each countdown hint, once, even late in quiet hours', async () => {
   const U = (s: string) => new Date(`2026-12-30T${s}:00-05:00`), go = (s: string) => sendDue(db, { send } as any, U(s))
   put('devices', 'd2', 's', { token: 't2', prefs: { quietFrom: '20:00' } })
-  docs['meta/notify'].lastRun = U('07:51').toISOString()
-  await go('07:56'); expect(send).not.toHaveBeenCalled()
-  for (const t of ['08:01', '08:06', '09:26', '09:31', '09:36', '21:46', '21:51', '23:58']) await go(t)
+  docs['meta/notify'].lastRun = new Date('2026-12-29T23:51:00-05:00').toISOString()
+  await sendDue(db, { send } as any, new Date('2026-12-29T23:56:00-05:00')); expect(send).not.toHaveBeenCalled()
+  for (const t of ['00:01', '00:06', '08:01', '09:26', '09:31', '09:36', '21:46', '21:51', '23:58']) await go(t)
   const l = send.mock.calls.map(c => c[0]).filter(m => m.webpush.data.tag.startsWith('pista-'))
-  expect(l.map(m => m.token)).toEqual(['t2', 't2', 't2']); expect(new Set(l.map(m => m.webpush.data.body)).size).toBe(3)
+  expect(l[0].webpush.data.title).toBe('🎁 Te llegó una caja'); expect(l.map(m => m.token)).toEqual(['t2', 't2', 't2']); expect(new Set(l.map(m => m.webpush.data.body)).size).toBe(3)
 })
