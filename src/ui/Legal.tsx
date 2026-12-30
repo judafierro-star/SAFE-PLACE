@@ -16,7 +16,6 @@ const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export function openLegalBanner() { forced = true; emit() }
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const seen = () => { try { return localStorage.getItem(KEY) === DAY } catch { return false } }
 
 export function LegalCountdown({ who = 's' }: { who?: 'j' | 's' }) {
   const [now, setNow] = useState(Date.now())
@@ -146,7 +145,7 @@ export function LegalBanner({ forceDate }: { forceDate?: string }) {
   const isForced = useSyncExternalStore(sub, () => forced)
   const btn = useRef<HTMLButtonElement>(null)
   const isDay = (forceDate ?? today()) === DAY
-  const open = isForced || (isDay && !seen())
+  const open = isForced && isDay
   useEffect(() => { if (open) btn.current?.focus() }, [open])
   if (!open) return null
   const close = () => { try { localStorage.setItem(KEY, DAY) } catch { /* sin almacenamiento */ } forced = false; emit(); setN(x => x + 1) }

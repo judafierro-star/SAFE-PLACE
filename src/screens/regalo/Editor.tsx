@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Marco } from '../../ui/Caja'
 import { uid, useList } from '../../data/store'
 import { cloudWho, dropPic, readPic, saveCards, savePic, watchCards } from '../../firebase/gift'
 import { onSyncStatus } from '../../firebase/sync'
@@ -21,7 +23,7 @@ export function Editor() {
 
   if (me !== 'j') return <><PageHead title="Copias avanzadas" /><p className="subtitle">Entra con tu cuenta de Google en Más → Cuenta en la nube y espera a que diga Sincronizado ✓.</p></>
   if (err) return <><PageHead title="Copias avanzadas" /><p className="subtitle">No se pudo leer: {err}</p></>
-  if (!cards) return <><PageHead title="Copias avanzadas" /><p className="subtitle">Cargando…</p></>
+  if (!cards) return <><PageHead title="Copias avanzadas" /><p className="subtitle">Cargando…</p><Paquete /></>
 
   const ready = cards.filter(isReady).length
   const zone = (o: number) => { const all = cards.map(c => ({ ...c, at: atOf(c.date, c.time, o) })); setOff(o); saveCards(all, all, o).then(() => toast('Hora actualizada')).catch(oops) }
@@ -30,6 +32,7 @@ export function Editor() {
   return <>
     <PageHead title="Copias avanzadas" />
     <p className="subtitle">Nadie más puede leer esto antes de su hora.</p>
+    <Paquete />
     {cards.length === 0 ? <button className="btn filled block" onClick={() => { const t = [...fromTemplate(off), secretCard(off)]; saveCards(t, t, off).catch(oops) }}>Crear las 18 casillas</button> : <>
       <Section footer="Las casillas vacías no le aparecen. En los ejemplos de las 11:59 p. m. la flor empieza casi completa, para que la veas florecer. Las 12:01 son las de la ciudad donde esté ella.">
         <div className="group">
@@ -60,6 +63,34 @@ export function Editor() {
     {edit && <Hoja key={edit.id} card={edit} all={cards} off={off} onClose={() => setEdit(null)} />}
     {view && <Previa cards={view === 'demo' ? withSamples(cards) : cards} almost={view === 'demo' && sim === '23:59'} off={off} time={sim} onClose={() => setView('')} />}
   </>
+}
+
+/** Subir el paquete cifrado y verlo como quedó, con selector de hora. */
+function Paquete() {
+  const [est, setEst] = useState(''), [ocu, setOcu] = useState(false), [ver, setVer] = useState(false), [listo, setListo] = useState(false), [pc, setPc] = useState(0)
+  useEffect(() => { import('../../firebase/caja').then(async c => { const i = await c.indice(); setEst(i ? `Arriba desde ${new Date(i.v).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Todavía no has subido nada') }).catch(() => {}) }, [])
+  const escoge = async (fs: FileList | null) => {
+    if (!fs?.length) return
+    setOcu(true); setEst('Revisando los archivos…')
+    try {
+      const c = await import('../../firebase/caja')
+      await c.sube([...fs], (n, t) => setEst(`Subiendo ${Math.floor(n / t * 100)} %. No cierres la app`))
+      setEst('Listo, ya está arriba ✓'); setListo(false)
+    } catch (e) { setEst('Todavía no quedó: ' + (e as Error).message + '. Escógelos otra vez y sigue donde iba') }
+    setOcu(false)
+  }
+  const prueba = async () => {
+    setVer(true); if (listo) return
+    try { const c = await import('../../firebase/caja'), i = await c.indice(); if (!i) throw new Error('no hay nada arriba'); const ok = await c.prepara(i, (n, t) => setPc(Math.floor(n / t * 100))); if (ok && await c.atiende()) setListo(true); else throw new Error('cierra la app y vuelve a abrirla') }
+    catch (e) { setVer(false); toast('No abrió: ' + (e as Error).message) }
+  }
+  return <Section title="El paquete" footer={est}>
+    <div className="group">
+      <label className="row"><span className="grow" style={{ color: 'var(--accent)' }}>{ocu ? 'Subiendo…' : 'Subir los archivos'}</span><input type="file" multiple disabled={ocu} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} onChange={e => { escoge(e.target.files); }} /></label>
+      <button className="row" disabled={ocu} onClick={prueba}><span className="grow" style={{ color: 'var(--accent)' }}>Verlo como quedó</span></button>
+    </div>
+    {ver && createPortal(<Marco listo={listo} pc={pc} prueba onClose={() => setVer(false)} />, document.body)}
+  </Section>
 }
 
 function Previa({ cards: given, almost, off, time, onClose }: { cards: Card[]; almost: boolean; off: number; time: string; onClose: () => void }) {

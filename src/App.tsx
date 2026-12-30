@@ -2,6 +2,7 @@ import { QuickAdd } from './ui/QuickAdd'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
 import { Espera } from './ui/Espera'
+import { Caja } from './ui/Caja'
 import { SinSilencio } from './ui/SinSilencio'
 import { useSession } from './auth/session'
 import { useSettings } from './data/settings'
@@ -102,6 +103,7 @@ export default function App() {
       <ToastHost />
       {who === 's' && <LegalBanner />}
       <Espera who={who} />
+      <Caja who={who} />
       <SinSilencio who={who} />
       {!page && tab === 'hoy' && <QuickAdd who={who} />}
     </div>

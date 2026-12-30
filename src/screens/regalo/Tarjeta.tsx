@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { add, useList } from '../../data/store'
 import { EARLIEST, type GiftLog, type Meta } from '../../logic/regalo'
+import { abreCaja } from '../../ui/Caja'
 import { Flor } from './Flor'
 import { Calendario, type Source } from './Calendario'
 
@@ -24,6 +25,7 @@ export default function Tarjeta() {
     return () => { on = false; clearInterval(t); document.removeEventListener('visibilitychange', v) }
   }, [])
   if (!meta?.cards.length) return null
+  if (meta.cards.some(c => c.id.startsWith('caja'))) return <button className="caja-t" onClick={abreCaja}><span aria-hidden="true">🎁</span><span style={{ fontSize: 'inherit' }}><b>Tu caja</b>Entra otra vez cuando quieras</span></button>
   const seen = new Set(logs.filter(l => l.kind === 'visto').map(l => l.card))
   const fresh = meta.cards.filter(c => !c.secret && c.at <= Date.now() && !seen.has(c.id)).length
   const src: Source = {

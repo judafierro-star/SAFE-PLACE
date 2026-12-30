@@ -69,7 +69,7 @@ async function exportAll(db: Firestore): Promise<string> {
   const dump: Dump = {}
   for (const c of COLLECTIONS) {
     dump[c] = {}
-    for (const d of (await db.collection(c).get()).docs) dump[c][d.id] = d.data()
+    for (const d of (await db.collection(c).get()).docs) if (!d.id.startsWith('caja_')) dump[c][d.id] = d.data() // el paquete pesa mucho y ya va cifrado
   }
   const counts = COLLECTIONS.map(c => `${c}=${Object.keys(dump[c]).length}`).join(' ')
   console.error(`Exportado: ${counts}`)
