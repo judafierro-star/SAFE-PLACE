@@ -5,6 +5,7 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import type { Messaging } from 'firebase-admin/messaging'
 import type { Person } from '../../src/data/types'
+import { porAvisar } from '../../src/logic/espera'
 import { DEFAULT_PREFS, allowed, compute, hm, inQuiet, type Note, type Prefs } from '../../src/logic/notify'
 
 interface Item { col: string; by: Person; data: any }
@@ -45,6 +46,16 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
       } catch (e: any) { console.error('gift push failed', e.code) }
     }
     if (ok) { marks[giftMark] = now.toISOString(); await metaRef.set({ marks }, { merge: true }) }
+  }
+
+  // Cuenta regresiva del 30: cada pista se avisa una vez a s cuando abre, sin mirar preferencias.
+  const pista = porAvisar(now.getTime()), pMark = `pista-${pista?.i}`
+  if (pista && !meta?.marks?.[pMark] && !opt.dry) {
+    let ok = false
+    for (const dv of devices.filter(d => d.who === 's')) {
+      try { await messaging.send({ token: dv.token, webpush: { headers: { Urgency: 'high', TTL: '4800' }, data: { title: '🎁 Se abrió una pista', body: pista.av, url: '/?go=hoy', tag: pMark }, fcmOptions: { link: '/?go=hoy' } } }); ok = true } catch (e: any) { console.error('pista push failed', e.code) }
+    }
+    if (ok) { marks[pMark] = now.toISOString(); await metaRef.set({ marks }, { merge: true }) }
   }
 
   // En horas de silencio de todos no se avanza la marca: lo de la noche llega en la mañana.

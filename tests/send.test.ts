@@ -57,3 +57,12 @@ it('at night the instant notice waits for the morning', async () => {
   post('n', '2026-12-10T23:00'); await now('n', '2026-12-10T23:00'); expect(send).not.toHaveBeenCalled()
   await run('2026-12-11T06:31'); expect(titles()).toEqual(['💌 Saimar te dejó un mensaje'])
 })
+it('tells only s about each countdown hint, once, even late in quiet hours', async () => {
+  const U = (s: string) => new Date(`2026-12-30T${s}:00-05:00`), go = (s: string) => sendDue(db, { send } as any, U(s))
+  put('devices', 'd2', 's', { token: 't2', prefs: { quietFrom: '20:00' } })
+  docs['meta/notify'].lastRun = U('07:51').toISOString()
+  await go('07:56'); expect(send).not.toHaveBeenCalled()
+  for (const t of ['08:01', '08:06', '09:26', '09:31', '09:36', '21:46', '21:51', '23:58']) await go(t)
+  const l = send.mock.calls.map(c => c[0]).filter(m => m.webpush.data.tag.startsWith('pista-'))
+  expect(l.map(m => m.token)).toEqual(['t2', 't2', 't2']); expect(new Set(l.map(m => m.webpush.data.body)).size).toBe(3)
+})
