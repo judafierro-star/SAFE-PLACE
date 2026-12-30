@@ -1,23 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { PISTAS } from '../logic/espera'
-import { busca, CASI, cifra, CIFRADAS, compara, desliza, mezcla, PALABRA, ruta, RUTAS, toca, type Dir } from '../logic/pistas'
-
-const vibra = (n: number | number[]) => { navigator.vibrate?.(n) }
-const ESPERA = 40
-interface P { sigue: () => void }
+import { busca, cifra, CIFRADAS, compara, desliza, mezcla, PALABRA, ruta, RUTAS, toca, type Dir } from '../logic/pistas'
+import { Ayuda, vibra, type P } from './pistaKit'
+import { Fila, Frascos, PalabraOculta, Rompe, Trazo } from './PistaMas'
 
 let ac: AudioContext | null = null
 const nota = (f: number, d = .3) => { try { ac ??= new AudioContext(); void ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(); o.stop(t + d) } catch { /* sin sonido */ } }
 
-/** Ayuda que se recarga: así es difícil, pero nadie se queda trancado. */
-function Ayuda({ da }: { da: () => void }) {
-  const [s, setS] = useState(ESPERA)
-  useEffect(() => { if (s <= 0) return; const id = setTimeout(() => setS(s - 1), 1000); return () => clearTimeout(id) }, [s])
-  return <button disabled={s > 0} onClick={() => { da(); setS(ESPERA) }}>{s > 0 ? `Ayuda en ${s} s` : 'Dame una ayuda'}</button>
-}
 const Nivel = ({ n, de }: { n: number; de: number }) => <div className="pi-ni">{Array.from({ length: de }, (_, i) => <i key={i} className={i < n ? 'ok' : ''} />)}<span>Nivel {n + 1} de {de}</span></div>
 
-function Cifra({ nv, sigue }: P & { nv: number }) {
+function Cifra({ nv, sigue }: P) {
   const { t, da } = CIFRADAS[nv], num = cifra(t), letras = Object.keys(num)
   const ini = Object.fromEntries([...da].map(c => [num[c], c]))
   const [fijas, setFijas] = useState<Record<number, string>>(ini), [m, setM] = useState<Record<number, string>>(ini)
@@ -43,7 +35,7 @@ function Cifra({ nv, sigue }: P & { nv: number }) {
 }
 
 const LUZ = [['#FF6B8A', 392, 'roja'], ['#FFD35C', 440, 'amarilla'], ['#6FD0A0', 523, 'verde'], ['#7DB8FF', 587, 'azul'], ['#C79BFF', 659, 'morada'], ['#FFA25C', 784, 'naranja']] as const
-function Luces({ nv, sigue }: P & { nv: number }) {
+function Luces({ nv, sigue }: P) {
   const largo = [5, 7, 9][nv], ms = [560, 470, 390][nv]
   const nueva = () => { const a: number[] = []; while (a.length < largo) { const x = Math.random() * 6 | 0; if (x !== a[a.length - 1]) a.push(x) } return a }
   const [sec, setSec] = useState(nueva), [on, setOn] = useState(-1), [k, setK] = useState(-1), [ronda, setRonda] = useState(0), [dice, setDice] = useState('')
@@ -64,12 +56,12 @@ function Luces({ nv, sigue }: P & { nv: number }) {
   return <>
     <div className="lu">{LUZ.map(([c, , n], i) => <button key={n} className={on === i ? 'on' : ''} style={{ '--c': c } as React.CSSProperties} onClick={() => da(i)} aria-label={`Luz ${n}`} />)}</div>
     <p className="pi-m" role="status">{ronda ? dice || 'Mira bien' : `Son ${largo} luces seguidas`}</p>
-    <div className="pi-p">{ronda ? <button disabled={k < 0} onClick={() => { setK(-1); setDice('Mira bien'); setRonda(ronda + 1) }}>Verla otra vez</button> : <button className="go" style={{ textDecoration: 'none', color: '#FFF6E2' }} onClick={() => setRonda(1)}>Empezar</button>}</div>
+    <div className="pi-p">{ronda ? <button disabled={k < 0} onClick={() => { setK(-1); setDice('Mira bien'); setRonda(ronda + 1) }}>Verla otra vez</button> : <button className="go" onClick={() => setRonda(1)}>Empezar</button>}</div>
   </>
 }
 
 const FLE: [Dir, string, number][] = [['l', 'Izquierda', 180], ['u', 'Arriba', 270], ['d', 'Abajo', 90], ['r', 'Derecha', 0]]
-function Velero({ nv, sigue }: P & { nv: number }) {
+function Velero({ nv, sigue }: P) {
   const m = RUTAS[nv], w = m[0].length, ini = busca(m, 'V'), c = 330 / w
   const [p, setP] = useState(ini), [n, setN] = useState(0), [ay, setAy] = useState<Dir | ''>(''), fin = busca(m, 'F')
   const de = useRef<[number, number] | null>(null)
@@ -88,7 +80,7 @@ function Velero({ nv, sigue }: P & { nv: number }) {
   </>
 }
 
-function Candado({ nv, sigue }: P & { nv: number }) {
+function Candado({ nv, sigue }: P) {
   const largo = 3 + nv, nueva = () => mezcla([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, largo)
   const [cl, setCl] = useState(nueva), [l, setL] = useState<number[][]>([]), [v, setV] = useState<number[]>([]), [fi, setFi] = useState<number[]>([]), [dice, setDice] = useState('')
   const prueba = () => {
@@ -107,7 +99,7 @@ function Candado({ nv, sigue }: P & { nv: number }) {
   </>
 }
 
-function Casa({ nv, sigue }: P & { nv: number }) {
+function Casa({ nv, sigue }: P) {
   const n = 3 + nv
   const [{ ini, sol0 }] = useState(() => { const sol0 = mezcla(Array.from({ length: n * n }, (_, i) => i)).slice(0, [4, 6, 9][nv]); return { sol0, ini: sol0.reduce((l, i) => toca(n, l, i), Array<boolean>(n * n).fill(false)) } })
   const [l, setL] = useState(ini), [sol, setSol] = useState(sol0), [ay, setAy] = useState(-1), [k, setK] = useState(0)
@@ -123,18 +115,18 @@ function Casa({ nv, sigue }: P & { nv: number }) {
   </>
 }
 
-/** Con las cinco letras se arma la última palabra. */
+/** Con las diez letras se arma la frase final. */
 function Palabra() {
   const [l, setL] = useState(() => PISTAS.map(p => p.letra)), [s, setS] = useState(-1), w = l.join('')
   const t = (i: number) => { vibra(8); if (s < 0) { setS(i); return } const q = [...l];[q[s], q[i]] = [q[i], q[s]]; setL(q); setS(-1) }
   const ok = w === PALABRA
   return <>
     <div className="le">{l.map((c, i) => <button key={i} disabled={ok} className={`ok${s === i ? ' se' : ''}`} onClick={() => t(i)}>{c}</button>)}</div>
-    <p className="pi-m" role="status">{ok ? 'Eso. Unas se soplan y otras te llevan. Esta noche hay de las dos' : CASI[w] || 'Ya tienes las cinco. Toca dos letras para cambiarlas de puesto y arma la palabra'}</p>
+    <p className="pi-m" role="status">{ok ? 'Eso. Unas las soplas tú y otras las sopla el viento. Esta noche hay de las dos' : s >= 0 ? 'Ahora toca la otra' : `Son dos palabras de cinco. Toca dos letras para cambiarlas. ${[...w].filter((c, i) => c === PALABRA[i]).length} ya están en su sitio`}</p>
   </>
 }
 
-const JUEGO = { cifra: Cifra, luces: Luces, velero: Velero, candado: Candado, casa: Casa }, NIV = { cifra: 2, luces: 3, velero: 3, candado: 2, casa: 3 }
+const JUEGO = { cifra: Cifra, luces: Luces, velero: Velero, candado: Candado, casa: Casa, palabra: PalabraOculta, trazo: Trazo, frascos: Frascos, fila: Fila, rompe: Rompe }, NIV = { cifra: 2, luces: 3, velero: 3, candado: 2, casa: 3, palabra: 2, trazo: 3, frascos: 3, fila: 2, rompe: 3 }
 
 export function Pista({ i, ganadas, previa, gana, cierra }: { i: number; ganadas: number[]; previa: boolean; gana: () => void; cierra: () => void }) {
   const { h, tipo, n, regla, t, letra } = PISTAS[i], de = NIV[tipo], J = JUEGO[tipo], clave = `esp:nivel${i}`
@@ -147,7 +139,7 @@ export function Pista({ i, ganadas, previa, gana, cierra }: { i: number; ganadas
         <h3>{fin ? 'Te la ganaste' : n}</h3>
         {fin ? <>
           <p className="pr">{t}</p>
-          {tengo.every(Boolean) ? <Palabra /> : <><div className="le" aria-label={`Ganaste la letra ${letra}`}>{PISTAS.map((p, j) => <i key={j} className={tengo[j] ? 'ok' : ''}>{tengo[j] ? p.letra : '?'}</i>)}</div><p className="pi-m">Guarda las letras. Con las cinco se arma una palabra</p></>}
+          {tengo.every(Boolean) ? <Palabra /> : <><div className="le" aria-label={`Ganaste la letra ${letra}`}>{PISTAS.map((p, j) => <i key={j} className={tengo[j] ? 'ok' : ''}>{tengo[j] ? p.letra : '?'}</i>)}</div><p className="pi-m">Guarda las letras. Con las diez se arma algo</p></>}
         </> : <><p>{regla}</p><Nivel n={nv} de={de} /><J key={nv} nv={nv} sigue={sigue} /></>}
         <div className="pi-p">{fin && <button onClick={() => setNv(0)}>Jugar otra vez</button>}{previa && !fin && <button onClick={sigue}>Saltar nivel</button>}<button onClick={cierra}>{fin ? 'Guardar la pista' : 'Seguir después'}</button></div>
       </div>
