@@ -7,7 +7,7 @@ const PREVIA = new URLSearchParams(location.search).has('espera')
 const BOMB = Array.from({ length: 24 }, (_, i) => { const a = Math.PI * (.5 + (i + .5) / 12); return [195 + Math.cos(a) * 177, 402 + Math.sin(a) * 172] })
 const ESTR = Array.from({ length: 70 }, (_, i) => [(i * .618034 % 1) * 390, (i * .6486 % 1) * 844, .5 + (i * 7 % 5) * .3])
 
-const guardadas = (): number[] => { try { const v = JSON.parse(localStorage.getItem('esp:pistas') || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
+const guardadas = (): number[] => { try { const v = JSON.parse(localStorage.getItem('esp:ganadas') || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
 
 /** Todo el día: algo viene en camino. Se puede cerrar para usar la app y queda como tarjeta. */
 export function Espera({ who }: { who: string }) {
@@ -25,15 +25,13 @@ export function Espera({ who }: { who: string }) {
   const tapada = activa && abierta
   useEffect(() => { if (!tapada) return; const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; caja.current?.focus({ preventScroll: true }); return () => { document.body.style.overflow = o } }, [tapada])
   if (!activa) return null
-  const seg = faltan(now, previa), p = partes(seg), on = encendidos(seg), hay = abiertas(seg)
+  const seg = faltan(now, previa), p = partes(seg), on = encendidos(seg), hay = previa ? PISTAS.length : abiertas(seg)
   const nueva = PISTAS.some((_, i) => i < hay && !leidas.includes(i))
   if (!abierta) return <button className="esp-mini" onClick={() => setAbierta(true)} aria-label="Ver la cuenta regresiva"><span aria-hidden="true">🎁</span><b>{nueva ? 'Hay una pista' : p.join(':')}</b></button>
-  const abre = (i: number) => {
-    if (i >= hay) { setPista(-1); return }
-    setPista(i); navigator.vibrate?.(15)
+  const gana = (i: number) => {
     if (leidas.includes(i)) return
     const l = [...leidas, i]; setLeidas(l)
-    if (!previa) try { localStorage.setItem('esp:pistas', JSON.stringify(l)) } catch { /* sin espacio */ }
+    if (!previa) try { localStorage.setItem('esp:ganadas', JSON.stringify(l)) } catch { /* sin espacio */ }
   }
   const toca = () => {
     setK(k + 1); navigator.vibrate?.([12, 40, 12])
@@ -50,7 +48,7 @@ export function Espera({ who }: { who: string }) {
         <h2>{titulo(seg)}</h2>
         <p className="esp-ho">Se abre hoy a las 12 de la noche</p>
         <div className="esp-pis" role="group" aria-label="Pistas">
-          {PISTAS.map(({ h }, i) => <button key={h} disabled={i >= hay} className={i >= hay ? '' : leidas.includes(i) ? 'ya' : 'nu'} onClick={() => abre(i)} aria-label={i < hay ? `Abrir la pista de las ${h}` : `La pista de las ${h} todavía no se abre`}>{h}</button>)}
+          {PISTAS.map(({ h }, i) => <button key={h} disabled={i >= hay} className={i >= hay ? '' : leidas.includes(i) ? 'ya' : 'nu'} onClick={() => { setPista(i); navigator.vibrate?.(15) }} aria-label={i < hay ? `Abrir la pista de las ${h}` : `La pista de las ${h} todavía no se abre`}>{h}</button>)}
         </div>
         <button className="esp-c" onClick={toca} aria-label="Una caja cerrada. Todavía no se puede abrir">
           <svg viewBox="0 0 240 290" aria-hidden="true">
@@ -69,7 +67,7 @@ export function Espera({ who }: { who: string }) {
         </button>
         <div className="esp-n" role="timer">{['horas', 'minutos', 'segundos'].map((n, i) => <span key={n}><b>{p[i]}</b>{n}</span>)}</div>
         <p className="esp-p" aria-live="polite">{k < 0 ? 'Tiene tu nombre, pero todavía no puedes abrirlo' : NO[k % NO.length]}</p>
-        {pista >= 0 && <Pista key={pista} i={pista} cierra={() => setPista(-1)} />}
+        {pista >= 0 && <Pista key={pista} i={pista} ganadas={leidas} previa={previa} gana={() => gana(pista)} cierra={() => setPista(-1)} />}
         <button className="esp-x" onClick={() => setAbierta(false)}>Seguir a la app</button>
       </div>
     </div>
