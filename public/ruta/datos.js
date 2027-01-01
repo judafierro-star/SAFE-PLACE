@@ -137,7 +137,7 @@ s('atenas','anafi','La isla dentro de la ciudad',37.9722,23.7281,'curiosos',0,60
 s('copenhague','nyhavn','Nyhavn',55.6798,12.5908,'gratis',0,60,'Las casitas de colores junto al canal.',{re:NO,f:'copenhague',out:1,b:H(18),o:LIB}),
 s('copenhague','sirena','La Sirenita',55.6929,12.5993,'curiosos',0,30,'Mide apenas metro y cuarto y le han robado la cabeza dos veces.',{re:NO,b:H(9),o:LIB,out:1,al:'sirenita estatua'})
 ];
-const CATS=[['todo','Todo'],['guardados','Guardados'],['tiktok','De TikTok'],['curiosos','Curiosos'],['gratis','Gratis'],['vistas','Vistas'],['comer','Comer'],['museos','Museos'],['noche','De noche'],['deporte','Fútbol y F1'],['pueblos','Pueblos']];
+const CATS=[['todo','Todo'],['guardados','Guardados'],['dos','Los dos quieren'],['tiktok','De TikTok'],['curiosos','Curiosos'],['gratis','Gratis'],['vistas','Vistas'],['comer','Comer'],['museos','Museos'],['noche','De noche'],['deporte','Fútbol y F1'],['pueblos','Pueblos']];
 const RES={cibeles:['No hace falta','Sí, en línea'],prado:['No, pero hay fila'],reina:['Mejor en línea'],palacio:['No, pero hay fila'],debod:['No hace falta','Sí, es gratis'],bernabeu:['No hace falta','Sí, en línea'],metropolitano:['Sí, en línea'],madring:['Sí, apenas puedan'],bellas:['Mejor en línea'],flamenco:['Sí, unos días antes'],toledo:['Sí, el tren'],segovia:['Sí, el tren'],escorial:['Mejor en línea']};
 const LUGARES=[...CURIOSOS,...SITIOS,
 
@@ -145,16 +145,16 @@ const LUGARES=[...CURIOSOS,...SITIOS,
  que:'La fuente de la diosa con sus leones y, detrás, el palacio blanco del Ayuntamiento.',
  op:[{n:'Verla y entrar al palacio',p:0,dur:45,o:[['0123456',0,1440]],b:'sol'},{n:'Subir también al mirador',p:4.5,dur:90,o:[['023456',H(10,30),H(14)],['023456',H(16),H(19,30)]],b:H(18)}],
  pa:['Lleguen en metro a Banco de España. La fuente queda al salir.','La plaza y las exposiciones del palacio no cobran. Entren por la puerta principal.','Para el mirador compren la entrada en línea y suban en ascensor hasta la sexta planta.'],ti:'La azotea cierra al mediodía y los lunes. La fuente se ve mejor iluminada, al anochecer.'},
-{id:'prado',n:'Museo del Prado',al:'museo arte velazquez goya meninas',z:'Centro',la:40.4138,lo:-3.6921,me:'Estación del Arte, línea 1',cat:'museos',f:'prado',web:'https://www.museodelprado.es',
+{id:'prado',es:0,n:'Museo del Prado',al:'museo arte velazquez goya meninas',z:'Centro',la:40.4138,lo:-3.6921,me:'Estación del Arte, línea 1',cat:'museos',f:'prado',web:'https://www.museodelprado.es',
  que:'Las Meninas de Velázquez, las pinturas negras de Goya y El jardín de las delicias.',p:15,dur:150,o:[['123456',H(10),H(20)],['0',H(10),H(19)]],g:[['123456',H(18),H(20)],['0',H(17),H(19)]],b:H(10),
  pa:['Elijan: dos horas gratis al final de la tarde, o todo el museo pagando.','Gratis: hagan fila en la puerta de Jerónimos unos 45 minutos antes.','Pagando: compren con hora en la página oficial y lleguen 15 minutos antes.','Dejen los morrales en la consigna. No se pueden tomar fotos en las salas.'],ti:'Con tantos días pueden ir dos veces gratis en lugar de pagar una.'},
-{id:'reina',n:'Museo Reina Sofía',al:'guernica picasso dali museo arte',z:'Atocha',la:40.408,lo:-3.6946,me:'Estación del Arte, línea 1',cat:'museos',f:'reina',web:'https://www.museoreinasofia.es',
+{id:'reina',es:0,n:'Museo Reina Sofía',al:'guernica picasso dali museo arte',z:'Atocha',la:40.408,lo:-3.6946,me:'Estación del Arte, línea 1',cat:'museos',f:'reina',web:'https://www.museoreinasofia.es',
  que:'El Guernica de Picasso, además de Dalí y Miró.',p:12,dur:120,o:[['13456',H(10),H(21)],['0',H(10),H(14,30)]],g:[['13456',H(19),H(21)],['0',H(12,30),H(14,30)]],b:H(19),
  pa:['Reserven la entrada gratis en la página si hay cupo, o hagan la fila.','Suban primero a ver el Guernica y después el resto.','Cierra los martes.'],ti:'Está a diez minutos a pie del Prado, pero dos museos el mismo día cansan.'},
 {id:'thyssen',n:'Museo Thyssen',al:'museo arte monet van gogh impresionistas',z:'Centro',la:40.416,lo:-3.6949,me:'Banco de España, línea 2',cat:'museos',f:'thyssen',web:'https://www.museothyssen.org/visita/horarios-tarifas',ok:1,
  que:'Van Gogh, Monet, Hopper y Degas en un recorrido fácil de caminar.',p:15,es:11,dur:120,o:[['1',H(12),H(16)],['23456',H(10),H(19)],['0',H(10),H(19)]],g:[['1',H(12),H(16)]],b:H(12),
  pa:['Vayan un lunes entre las 12 y las 4: la colección es gratis y no piden entrada.','Empiecen por la planta de arriba y bajen.','Otro día, el carné de estudiante baja la entrada a 11 €.'],ti:'Es un buen plan para el calor fuerte del mediodía.'},
-{id:'palacio',n:'Palacio Real',al:'reyes palacio oriente',z:'Ópera',la:40.418,lo:-3.7143,me:'Ópera, líneas 2 y 5',cat:'vistas',f:'madrid',web:'https://www.patrimonionacional.es',
+{id:'palacio',es:9,n:'Palacio Real',al:'reyes palacio oriente',z:'Ópera',la:40.418,lo:-3.7143,me:'Ópera, líneas 2 y 5',cat:'vistas',f:'madrid',web:'https://www.patrimonionacional.es',
  que:'Salones enormes, la armería y un patio con vista a la Casa de Campo.',p:18,dur:120,o:[['123456',H(10),H(19)],['0',H(10),H(16)]],g:[['1234',H(17),H(19)]],b:H(10),
  pa:['De lunes a jueves, las dos últimas horas son gratis para ciudadanos iberoamericanos.','Lleven el pasaporte colombiano físico: es lo que da la entrada gratis.','Hagan la fila desde las 4:15. Si pagan, compren con hora en la página oficial.'],ti:'A veces cierra por actos oficiales. Revisen la página el día antes.'},
 {id:'almudena',n:'Catedral de la Almudena',al:'iglesia catedral',z:'Ópera',la:40.4156,lo:-3.7146,me:'Ópera, líneas 2 y 5',cat:'gratis',f:'almudena',web:'https://catedraldelaalmudena.es',

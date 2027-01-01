@@ -24,7 +24,7 @@ function pinta(){
   for(const p of PA){g.fillStyle=t?mezcla(p.t,'#f4effd',t):p.t;g.fill(p.p,'evenodd')}
   g.strokeStyle='#fff';g.lineWidth=(V.z<5?1.3:2)/k;g.globalAlpha=1-t*.6;for(const p of PA)g.stroke(p.p);g.globalAlpha=1;
   g.setTransform(R,0,0,R,0,0);
-  if(V.z>10)for(const c of CIUDADES){const d=.00022;if(Math.abs(mx(c.lo)-V.x)>d+W/2/s||Math.abs(my(c.la)-V.y)>d+A/2/s)continue;const o=c.calles===0?null:calles(c.id);if(!o)continue;
+  if(V.z>10)for(const c of[...CIUDADES,...(window.BARRIOS||[])]){const d=.00022;if(Math.abs(mx(c.lo)-V.x)>d+W/2/s||Math.abs(my(c.la)-V.y)>d+A/2/s)continue;const o=c.calles===0?null:calles(c.id);if(!o)continue;
     const e=s*o.k;g.save();g.globalAlpha=Math.min(1,(V.z-10)/1.2);g.beginPath();g.rect(X(o.x),Y(o.y),o.w*s,o.w*s);g.clip();g.fillStyle='#f4effd';g.fill();
     g.transform(e,0,0,e,X(o.x),Y(o.y));const l=(c,w)=>{g.strokeStyle=c;g.lineWidth=w/e},f=2**((V.z-13.5)*.75);g.lineCap='round';
     g.fillStyle='#b5e68d';g.fill(o.p,'evenodd');g.fillStyle='#45c4d6';g.fill(o.a,'evenodd');

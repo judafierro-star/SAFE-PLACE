@@ -11,6 +11,7 @@ const TYPES: [keyof Prefs, string, string][] = [
   ['muro', 'Muro', 'Mensajes, fotos, retos y sorpresas del otro'],
   ['habits', 'Hábitos', 'A la hora que pusiste en cada hábito'],
   ['agenda', 'Agenda', '30 minutos antes de cada evento'],
+  ['viaje', 'Nuestra ruta', 'A qué hora salir, qué reservar y cuando Claude contesta'],
   ['resumen', 'Resumen de la mañana', 'A las 7:00, tu día y lo que viene'],
   ['respuestas', 'Respuestas en el muro', 'Cuando el otro responde a tus publicaciones'],
   ['ore', 'Oraron por ti', 'Cuando el otro marca que oró por ti 🙏'],

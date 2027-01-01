@@ -90,7 +90,7 @@ export default function App() {
         {page === 'carrera' && <Carrera who={who} />}
         {page === 'trofeos' && <Trofeos who={who} />}
         {page === 'regalo' && who === 'j' && <Regalo />}
-        {page === 'ruta' && <Ruta />}
+        {page === 'ruta' && <Ruta who={who} />}
         {page === 'habitos' && <Habitos who={who} />}
         {page?.startsWith('v:') && <VidaPage id={page.split(':')[1]} owner={page.split(':')[2] as 'j' | 's'} who={who} />}
         {page?.startsWith('j:') && <JuntosPage id={page.slice(2)} who={who} />}

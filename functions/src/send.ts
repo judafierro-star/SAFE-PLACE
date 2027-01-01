@@ -67,11 +67,11 @@ export async function sendDue(db: Firestore, messaging: Pick<Messaging, 'send'>,
 
   const col = (c: string) => [...items.values()].filter(i => i.col === c).map(i => ({ ...i.data, by: i.by }))
   const doc = async (k: string, fb: any) => (await db.doc(`docs/${k}`).get()).data()?.v ?? fb
-  const [profiles, settings, moods, checks] = await Promise.all([doc('profiles', {}), doc('settings', {}), doc('moods', {}), doc('checks', {})])
+  const [profiles, settings, moods, checks, ruta] = await Promise.all([doc('profiles', {}), doc('settings', {}), doc('moods', {}), doc('checks', {}), doc('ruta', {})])
   const names = { j: profiles.j?.name ?? 'Juanda', s: profiles.s?.name ?? 'Saimar' } as Record<Person, string>
   const notes = compute({
     habits: col('habits'), events: col('events'), posts: col('posts'), prayed: col('prayedfor'), budgets: col('budgets'), txs: col('tx'),
-    giftLogs: col('cumple'), moods, checks, marks: meta?.marks ?? {}, names, since: settings.since ?? '2024-12-14',
+    giftLogs: col('cumple'), ruta: { ...ruta.av, ...ruta.avr }, moods, checks, marks: meta?.marks ?? {}, names, since: settings.since ?? '2024-12-14',
   }, now, last)
 
   let sent = 0

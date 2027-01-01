@@ -11,11 +11,11 @@ import type { GiftLog } from './regalo'
 
 export interface Prefs {
   habits: boolean; agenda: boolean; muro: boolean; resumen: boolean
-  respuestas: boolean; ore: boolean; presupuesto: boolean; diezmo: boolean; animo: boolean
+  respuestas: boolean; ore: boolean; presupuesto: boolean; diezmo: boolean; animo: boolean; viaje: boolean
   /** Sin uso: iguales = nunca callar. Se guardan así para las versiones viejas del servidor. */
   quietFrom: string; quietTo: string
 }
-export const DEFAULT_PREFS: Prefs = { habits: true, agenda: true, muro: true, resumen: true, respuestas: true, ore: true, presupuesto: true, diezmo: true, animo: true, quietFrom: '00:00', quietTo: '00:00' }
+export const DEFAULT_PREFS: Prefs = { habits: true, agenda: true, muro: true, resumen: true, respuestas: true, ore: true, presupuesto: true, diezmo: true, animo: true, viaje: true, quietFrom: '00:00', quietTo: '00:00' }
 export interface Note {
   who: Person; type: keyof Omit<Prefs, 'quietFrom' | 'quietTo'>; title: string; body: string; url: string; tag: string
   /** Si existe, el aviso se manda una sola vez: el envío guarda esta marca en meta/notify cuando se entrega. */
@@ -27,6 +27,8 @@ export interface TxLite { by: Person; type: string; cat: string; amount: number;
 export interface NotifyData {
   habits: Habit[]; events: Ev[]; posts: Post[]; checks: Checks; names: Record<Person, string>; since: string
   giftLogs?: GiftLog[]
+  /** Avisos de Nuestra ruta: los calcula la página al guardar, cada uno con su hora exacta. */
+  ruta?: Record<string, { t: number; ti: string; tx: string }>
   prayed?: PrayedFor[]; budgets?: BudgetLite[]; txs?: TxLite[]
   moods?: Record<string, { v: number }>
   /** Marcas de avisos únicos ya enviados (meta/notify.marks). */
@@ -50,6 +52,8 @@ export function compute(d: NotifyData, now: Date, last: Date): Note[] {
   const other = (p: Person): Person => (p === 'j' ? 's' : 'j')
 
   for (const p of ['j', 's'] as Person[]) {
+    for (const [id, x] of Object.entries(d.ruta ?? {})) if (x?.t > last.getTime() && x.t <= now.getTime())
+      out.push({ who: p, type: 'viaje', title: x.ti, body: x.tx, url: '/?go=mas', tag: `ruta-${id}-${x.t}` })
     // Hábitos con hora de recordatorio, si aún no están hechos
     for (const h of habitsFor(d.habits, p, t)) {
       if (h.remindAt && due(t, h.remindAt) && !isDone(h, valueOf(d.checks, p, t, h.id)))

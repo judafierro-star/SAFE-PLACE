@@ -5,6 +5,8 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { onDocumentWritten } from 'firebase-functions/v2/firestore'
+import { onRequest } from 'firebase-functions/v2/https'
+import { atiende } from './ruta'
 import { sendDue, sendNow } from './send'
 
 process.env.TZ = 'America/Bogota'
@@ -18,4 +20,10 @@ export const avisos = onSchedule(
 export const alInstante = onDocumentWritten(
   { region: 'us-central1', document: 'items/{id}', memory: '256MiB', timeoutSeconds: 30, maxInstances: 2, retry: false },
   async e => { console.log(await sendNow(getFirestore(), getMessaging(), e.data?.before.data() as any, e.data?.after.data() as any)) },
+)
+
+/** Nuestra ruta: por aquí Claude lee lo pendiente y contesta (docs/ASESOR.md). */
+export const ruta = onRequest(
+  { region: 'us-central1', memory: '256MiB', timeoutSeconds: 30, maxInstances: 1, invoker: 'public', cors: false },
+  async (req, res) => { const [c, d] = await atiende(getFirestore(), req); res.set('Cache-Control', 'no-store').status(c).json(d) },
 )
