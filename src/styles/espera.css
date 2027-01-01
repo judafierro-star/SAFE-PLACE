@@ -45,18 +45,12 @@
 .ro{position:relative;width:324px;height:324px;margin:0 auto;border-radius:8px;overflow:hidden;background:#1D1440}.ro button{position:absolute;left:0;top:0;width:108px;height:108px;padding:1px;background:none;transition:transform .16s}.ro svg{display:block;width:100%;height:100%;border-radius:6px}.ro .va{visibility:hidden}.ro small{position:absolute;left:7px;top:6px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#FFF6E2;color:#33205A;font:400 16px/1 Texto,serif}.ro .ay::after{content:'';position:absolute;inset:2px;border:5px solid #E2506E;border-radius:6px}
 .pi .pr{margin:20px 6px 0;font:italic 400 30px/1.15 Cuento,serif;color:#33205A}
 .le{display:grid;grid-template-columns:repeat(5,52px);justify-content:center;gap:9px;margin:22px 0 6px}.le i,.le button{width:52px;height:62px;padding:0;display:grid;place-items:center;border-radius:8px;background:#EADDF8;color:#A48CC8;font:400 36px/1 Cuento,serif}.le .ok{background:#FFE08A;color:#33205A}.le .se{outline:3px solid #6B3FB0}
-.esp-n{left:0;right:0;top:594px;display:flex;justify-content:center;gap:10px}
-.esp-n span{width:104px;text-align:center;font:400 19px/1 Texto,serif;color:#D9C6F2}
-.esp-n b{display:block;margin-bottom:6px;font:400 70px/1 Cuento,serif;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum","tnum";color:#FFF3CF;text-shadow:0 0 26px #FFD97777}
 .esp-p{left:30px;right:30px;top:702px;text-align:center;font:400 20px/1.25 Texto,serif;color:#FFE9B4;text-wrap:balance}
 .esp-x{left:95px;width:200px;top:772px;height:44px;background:none;color:#D9C6F2;font:400 19px/1 Texto,serif;text-decoration:underline;text-underline-offset:4px}
 .esp-e{animation:esp-brilla 5s ease-in-out infinite}.esp-h{opacity:.32}.esp-s{animation:esp-late 2s ease-in-out infinite}.esp-r{animation:esp-late 2.6s ease-in-out infinite}
-.esp-mini{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 12px);z-index:60;display:flex;align-items:center;gap:7px;padding:8px 14px;border:0;border-radius:99px;background:#4A2880;color:#FFF3CF;font-size:16px;box-shadow:0 4px 14px #0005;cursor:pointer}
-.esp-mini b{font-variant-numeric:tabular-nums}
 @keyframes esp-brilla{0%,100%{opacity:.25}50%{opacity:.75}}
 @keyframes esp-salta{0%,70%,100%{transform:none}80%{transform:translateY(-6px) rotate(-3deg)}90%{transform:translateY(-2px) rotate(3deg)}}
 @keyframes esp-abre{from{transform:rotate(-12deg) scale(.3);opacity:0}}
-@keyframes esp-no{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
 @keyframes esp-late{0%,100%{opacity:.14}50%{opacity:.5}}
 @keyframes esp-tiembla{0%,10%,100%{transform:none}2%,6%{transform:rotate(-1.5deg)}4%,8%{transform:rotate(1.5deg)}}
 @media (prefers-reduced-motion:reduce){.esp *{animation:none!important}}

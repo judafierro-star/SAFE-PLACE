@@ -8,7 +8,7 @@ import type { Person, Settings } from '../data/types'
 import { Avatar, Section, Sheet, toast } from '../ui/kit'
 import { CuentaSection } from './Cuenta'
 import { NotificacionesSection } from './Notificaciones'
-import { CajaTarjeta } from '../ui/Caja'
+import { Cumple } from '../ui/Cumple'
 import { lugares } from '../logic/caja'
 import { useNav } from '../ui/nav'
 import { onSyncStatus } from '../firebase/sync'
@@ -57,7 +57,7 @@ export function Mas({ who }: { who: Person }) {
         </div>
       </div>
 
-      {who === 's' && lugares(Date.now()).mas && <div style={{ marginTop: 16 }}><CajaTarjeta /></div>}
+      {who === 's' && lugares(Date.now()).mas && <div style={{ marginTop: 16 }}><Cumple /></div>}
 
       <Section title="Progreso">
         <div className="group">

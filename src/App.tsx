@@ -1,7 +1,6 @@
 import { QuickAdd } from './ui/QuickAdd'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
-import { Espera } from './ui/Espera'
 import { Caja } from './ui/Caja'
 import { SinSilencio } from './ui/SinSilencio'
 import { useSession } from './auth/session'
@@ -102,7 +101,6 @@ export default function App() {
       <TabBar badges={{ nosotros: tab === 'nosotros' ? 0 : unseenCount(posts, who) }} tab={tab} onTab={t => { setStack([]); setTab(t) }} />
       <ToastHost />
       {who === 's' && <LegalBanner />}
-      <Espera who={who} />
       <Caja who={who} />
       <SinSilencio who={who} />
       {!page && tab === 'hoy' && <QuickAdd who={who} />}
