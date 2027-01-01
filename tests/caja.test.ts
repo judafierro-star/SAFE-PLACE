@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ABRE, AVISOS, ENTRA, lee, partes, rango } from '../src/logic/caja'
+import { ABRE, AVISOS, ENTRA, lee, lugares, MUDA, partes, rango } from '../src/logic/caja'
 import { FIN } from '../src/logic/espera'
 
 const caja = (j: object, ...d: number[][]) => { const h = new TextEncoder().encode(JSON.stringify(j)), l = new Uint8Array(4); new DataView(l.buffer).setUint32(0, h.length, true); return Uint8Array.from([...l, ...h, ...d.flat()]) }
@@ -19,4 +19,10 @@ it('splits a group into files even when cut in pieces', () => {
 })
 it('answers byte ranges as Safari asks for video', () => {
   expect(rango('bytes=0-1', 10)).toEqual([0, 1]); expect(rango('bytes=4-', 10)).toEqual([4, 9]); expect(rango('bytes=-3', 10)).toEqual([7, 9]); expect(rango('bytes=5-99', 10)).toEqual([5, 9]); expect(rango('bytes=10-', 10)).toBeNull(); expect(rango(null, 10)).toBeNull()
+})
+
+it('la tarjeta está en el inicio el primer día y después solo en Más', () => {
+  expect(lugares(ENTRA - 1)).toEqual({ inicio: false, mas: false })
+  expect(lugares(ENTRA)).toEqual({ inicio: true, mas: true })
+  expect(lugares(MUDA)).toEqual({ inicio: false, mas: true })
 })

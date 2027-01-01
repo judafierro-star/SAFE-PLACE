@@ -4,6 +4,10 @@ import { FIN } from './espera'
 export const ABRE = FIN - 5.5 * 60e3
 /** Desde aquí se muestra. */
 export const ENTRA = FIN - 5 * 60e3
+/** Hasta aquí está también en el inicio. Después queda solo en Más. */
+export const MUDA = FIN + 24 * 3600e3
+/** Dónde va la tarjeta a cada hora. */
+export const lugares = (now: number) => ({ inicio: now >= ENTRA && now < MUDA, mas: now >= ENTRA })
 /** `c`: pedazos de un grupo de archivos completo. `l`: puede llegar después. */
 export interface Grupo { c: string[]; l?: 1 }
 export interface Indice { v: number; g: Grupo[] }

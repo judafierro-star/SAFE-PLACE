@@ -30,3 +30,4 @@ Dirección: https://nuestro-safeplace.web.app (sitio adicional; scripts/site.mjs
 
 Notes: repo is public (unlimited Actions minutes). Firestore rules live in firestore.rules and are deployed by deploy.yml. The service account key should be rotated (it was pasted in chat); the GitHub secret FIREBASE_SERVICE_ACCOUNT is used by deploy and notify workflows.
 - `src/ui/Espera.tsx` + `src/logic/espera.ts`: cuenta regresiva de un solo día (30 dic, hora de Colombia) para s; j la previsualiza con `?espera`. Trae diez pistas-juego por niveles que se abren por hora (PISTAS; reglas en `src/logic/pistas.ts`, pantallas en `src/ui/Pista.tsx` y `PistaMas.tsx`); con `?espera` j las ve todas.
+- Caja (`src/ui/Caja.tsx`): desde el 1 de enero de 2027 (hora de Colombia) su tarjeta queda solo en Más (`lugares` en `src/logic/caja.ts`); el día 31 también en el inicio.

@@ -8,6 +8,8 @@ import type { Person, Settings } from '../data/types'
 import { Avatar, Section, Sheet, toast } from '../ui/kit'
 import { CuentaSection } from './Cuenta'
 import { NotificacionesSection } from './Notificaciones'
+import { CajaTarjeta } from '../ui/Caja'
+import { lugares } from '../logic/caja'
 import { useNav } from '../ui/nav'
 import { onSyncStatus } from '../firebase/sync'
 import { cloudWho } from '../firebase/gift'
@@ -54,6 +56,8 @@ export function Mas({ who }: { who: Person }) {
           <span className="grow"><b style={{ fontSize: 20 }}>{me.name}</b><span className="sub">{who === 'j' ? 'Tema Pit Wall' : 'Tema Girasol'}</span></span>
         </div>
       </div>
+
+      {who === 's' && lugares(Date.now()).mas && <div style={{ marginTop: 16 }}><CajaTarjeta /></div>}
 
       <Section title="Progreso">
         <div className="group">

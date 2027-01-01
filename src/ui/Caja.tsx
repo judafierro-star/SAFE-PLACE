@@ -4,6 +4,8 @@ import '../styles/caja.css'
 
 let abrir: (() => void) | null = null
 export const abreCaja = () => abrir?.()
+/** Botón para volver a entrar cuando quiera. */
+export const CajaTarjeta = () => <button className="caja-t" onClick={abreCaja}><span aria-hidden="true">🎁</span><span style={{ fontSize: 'inherit' }}><b>Tu regalo</b>Entra otra vez cuando quieras</span></button>
 const visto = () => { try { return !!localStorage.getItem('caja:vista') } catch { return false } }
 
 /** Baja el paquete en silencio desde antes y lo muestra a su hora, por encima de todo. */
