@@ -1,6 +1,6 @@
 import { getDoc, list, update, useList } from '../data/store'
 import type { Base, Person } from '../data/types'
-import { addDays, parse, today } from './dates'
+import { addDays, key, parse, today } from './dates'
 
 export type PostKind = 'mensaje' | 'foto' | 'gratitud' | 'reto'
 export type RetoSt = 'propuesto' | 'aceptado' | 'cumplido'
@@ -28,11 +28,12 @@ export const NOTE_COLORS = ['#FFE58A', '#FFC9D6', '#C9E8FF', '#D7F5C8', '#E4D6FF
 export function visiblePost(p: Post, viewer: Person) {
   return p.by === viewer || !p.until || p.until <= today()
 }
-export const isSealed = (p: Post, viewer: Person) => p.by !== viewer && !!p.until && !p.opened
+/** Sobre cerrado para `viewer`: antes de la fecha, o desde ella mientras no lo abra. No mostrar su contenido. */
+export const isSealed = (p: Post, viewer: Person) => p.by !== viewer && !!p.until && (!p.opened || p.until > today())
 
 export function markSeen(viewer: Person) {
   const t = Date.now()
-  for (const p of list<Post>('posts')) if (p.by !== viewer && !p.seen?.[viewer] && visiblePost(p, viewer)) update<Post>('posts', p.id, { seen: { [viewer]: t } })
+  for (const p of list<Post>('posts')) if (p.by !== viewer && !p.seen?.[viewer] && visiblePost(p, viewer) && !isSealed(p, viewer)) update<Post>('posts', p.id, { seen: { [viewer]: t } })
 }
 export function unseenCount(posts: Post[], viewer: Person) {
   return posts.filter(p => p.by !== viewer && !p.seen?.[viewer] && visiblePost(p, viewer)).length
@@ -40,7 +41,7 @@ export function unseenCount(posts: Post[], viewer: Person) {
 
 /** Días seguidos en que los dos dejaron al menos un mensaje. */
 export function carinoStreak(posts: Post[]) {
-  const by = new Set(posts.map(p => `${new Date(p.ts).toISOString().slice(0, 10)}_${p.by}`))
+  const by = new Set(posts.map(p => `${key(new Date(p.ts))}_${p.by}`))
   const both = (d: string) => by.has(`${d}_j`) && by.has(`${d}_s`)
   let n = 0, d = both(today()) ? today() : addDays(today(), -1)
   while (both(d)) { n++; d = addDays(d, -1) }
