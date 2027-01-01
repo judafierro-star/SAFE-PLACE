@@ -4,7 +4,10 @@
 .ruta-t span{position:absolute;left:18px;bottom:15px;font-size:16px;line-height:1.25;color:#fff}
 .ruta-t b{display:block;font-size:26px;line-height:1.1;letter-spacing:-.01em}
 .ruta-t:focus-visible,.ruta button:focus-visible{outline:3px solid #ffd166;outline-offset:-4px}
-.ruta{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+.ruta{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#fff;--abajo:env(safe-area-inset-bottom,0px)}
+/* iPhone con la app instalada: 100vh es la pantalla completa; inset:0 a veces se queda corto */
+@supports (-webkit-touch-callout:none){@media (display-mode:standalone){.ruta{bottom:auto;height:100vh}}}
+.ruta i{position:absolute;visibility:hidden;width:0;height:var(--abajo)}
 .ruta header{flex:none;background:#2b1055;padding:env(safe-area-inset-top) 6px 0}
 .ruta header button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font-size:17px;font-weight:600;cursor:pointer}
 .ruta iframe{flex:1;width:100%;border:0;background:#45c4d6}
