@@ -1,0 +1,1 @@
+{ "name": "casilla-modelos", "version": "0.4.0", "description": "Casilla que muestra qué está haciendo Opus, Sonnet y Haiku en la conversación", "types": "./types/index.d.ts" }
