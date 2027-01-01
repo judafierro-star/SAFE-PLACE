@@ -44,3 +44,27 @@ it('removing a field (PIN) deletes it in the cloud', () => {
   store.setDoc('profiles', { j: { name: 'J', pinHash: undefined } })
   expect(h.sets).toEqual([['docs/profiles', { v: { j: { name: 'J', pinHash: '__DEL__' } } }]])
 })
+
+/* ---------- importar una copia ---------- */
+const copy = (data: Record<string, unknown>) => JSON.stringify({ app: 'safe-place', version: 1, data })
+const online = (...items: any[]) => {
+  fire('shared', items.map(i => ch('added', i)), false); fire('mine', items.filter(i => i.by === 'j').map(i => ch('added', i)), false)
+  h.sets = []; h.dels = []
+}
+it('importing an old copy keeps what is newer and never deletes in the cloud', () => {
+  online(item('local'), item('nuevo', 'j', { ts: 5 }), item('editado', 'j', { updated: 9, name: 'actual' }), item('viejo', 'j', { name: 'antes' }))
+  const n = store.importAll(copy({ 'c:habits': [item('editado', 'j', { updated: 2, name: 'copia' }), item('viejo', 'j', { updated: 3, name: 'copia' }), item('perdido', 'j', { ts: 3 })] }), 'j')
+  expect(n).toBe(2)
+  expect(ids()).toEqual(['editado', 'local', 'nuevo', 'perdido', 'viejo'])
+  const name = (id: string) => (store.list('habits').find(i => i.id === id) as any).name
+  expect([name('editado'), name('viejo')]).toEqual(['actual', 'copia'])
+  expect(h.dels).toEqual([])
+  expect(h.sets.map(s => s[0]).sort()).toEqual(['items/habits~perdido', 'items/habits~viejo'])
+  expect(JSON.parse(localStorage.getItem('sp:c:habits')!)).toHaveLength(5)
+})
+it('importing never sends what the cloud would refuse about the other person', () => {
+  online(item('suyo', 's', { vis: 'juntos', name: 'actual' }))
+  store.importAll(copy({ 'c:habits': [item('suyo', 's', { updated: 7, name: 'copia' }), item('borradoPorSuAutor', 's')] }), 'j')
+  expect(h.sets).toEqual([]); expect(h.dels).toEqual([])
+  expect(ids()).toEqual(['local', 'suyo'])
+})

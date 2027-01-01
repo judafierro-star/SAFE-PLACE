@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { add, remove, update } from '../../data/store'
+import { add, canDelete, remove, update } from '../../data/store'
 import type { Person, Visibility } from '../../data/types'
 import { DAY_LETTERS, today } from '../../logic/dates'
 import { CATS, nextOrder, type Cat, type Habit } from '../../logic/habits'
@@ -82,8 +82,8 @@ export function HabitSheet({ who, habit, onClose }: { who: Person; habit?: Habit
         <div className="group" style={{ marginTop: 24 }}>
           <button className="row" onClick={() => { update<Habit>('habits', habit.id, { archived: !habit.archived }); onClose() }}>
             <span className="grow" style={{ color: 'var(--accent)' }}>{habit.archived ? 'Restaurar' : 'Archivar (conserva los puntos ganados)'}</span></button>
-          <button className="row" onClick={() => { if (confirm('¿Borrar el hábito y su historial de puntos?')) { remove('habits', habit.id); onClose() } }}>
-            <span className="grow" style={{ color: 'var(--red)' }}>Borrar</span></button>
+          {canDelete(habit, who) && <button className="row" onClick={() => { if (confirm('¿Borrar el hábito y su historial de puntos?')) { remove('habits', habit.id); onClose() } }}>
+            <span className="grow" style={{ color: 'var(--red)' }}>Borrar</span></button>}
         </div>
       )}
     </Sheet>

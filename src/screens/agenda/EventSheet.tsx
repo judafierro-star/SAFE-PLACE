@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { add, remove, update } from '../../data/store'
+import { add, canDelete, remove, update } from '../../data/store'
 import type { Person, Visibility } from '../../data/types'
 import { KINDS, REPEATS, WARNS, downloadICS, type Ev, type Kind, type Repeat } from '../../logic/agenda'
 import { Sheet, toast } from '../../ui/kit'
@@ -67,7 +67,7 @@ export function EventSheet({ who, ev, date, onClose }: { who: Person; ev?: Ev; d
         <div className="group" style={{ marginTop: 24 }}>
           {ev.place && <a className="row" href={`https://maps.apple.com/?q=${encodeURIComponent(ev.place)}`} target="_blank" rel="noreferrer"><span className="grow" style={{ color: 'var(--accent)' }}>Abrir en Mapas</span></a>}
           <button className="row" onClick={() => downloadICS([ev], ev.title)}><span className="grow" style={{ color: 'var(--accent)' }}> Agregar a Calendario</span></button>
-          {mine && <button className="row" onClick={() => { if (confirm('¿Borrar este evento?')) { remove('events', ev.id); onClose() } }}><span className="grow" style={{ color: 'var(--red)' }}>Borrar evento</span></button>}
+          {canDelete(ev, who) && <button className="row" onClick={() => { if (confirm('¿Borrar este evento?')) { remove('events', ev.id); onClose() } }}><span className="grow" style={{ color: 'var(--red)' }}>Borrar evento</span></button>}
         </div>
       )}
     </Sheet>

@@ -12,10 +12,20 @@ import { Cumple } from '../ui/Cumple'
 import { RutaTarjeta } from '../ui/RutaTarjeta'
 import { lugares } from '../logic/caja'
 import { useNav } from '../ui/nav'
-import { onSyncStatus } from '../firebase/sync'
+import { onSyncStatus, syncStatus, UIDS } from '../firebase/sync'
+import { auth } from '../firebase/app'
 import { cloudWho } from '../firebase/gift'
 
 const APP: Settings['appearance'][Person][] = ['auto', 'claro', 'oscuro']
+
+const IMPORT_MSG = `¿Juntar esta copia con lo que ya tienes?
+
+• No se borra nada de lo que tienes ahora.
+• Se agrega lo que falte.
+• Si algo está en los dos lados, queda lo más reciente.
+• Las claves no cambian.
+
+Ojo: lo que hayas borrado después de hacer la copia puede volver.`
 
 export function Mas({ who }: { who: Person }) {
   const profiles = useProfiles()
@@ -36,6 +46,12 @@ export function Mas({ who }: { who: Person }) {
   const upload = async (f: File) => {
     try {
       const text = await f.text(), json = JSON.parse(text)
+      if (!isOldExport(json) && json?.app !== 'safe-place') throw new Error('Archivo no reconocido')
+      // Con cuenta pero sin conexión no se sabe qué hay de nuevo en la nube, y la copia podría pisarlo.
+      await auth.authStateReady()
+      const account = auth.currentUser ? UIDS[auth.currentUser.uid] : undefined
+      if (account && syncStatus() !== 'on') throw new Error('Conéctate a internet para importar y vuelve a intentarlo')
+      if (!confirm(IMPORT_MSG)) return
       if (isOldExport(json)) {
         const plan = planMigration(json, who)
         for (const [col, items] of Object.entries(plan.cols)) setDoc('c:' + col, mergeList(list(col), items))
@@ -44,7 +60,10 @@ export function Mas({ who }: { who: Person }) {
         if (plan.avatar && !me.avatar) patchDoc('profiles', DEFAULT_PROFILES, { [who]: { ...getDoc('profiles', DEFAULT_PROFILES)[who], avatar: plan.avatar } })
         const n = Object.values(plan.counts).reduce((a, b) => a + b, 0)
         toast(`Traídos ${n} registros de Un mundo compartido`)
-      } else toast(`Importados ${importAll(text)} grupos de datos`)
+      } else {
+        const n = importAll(text, account)
+        toast(n ? `Listo: entraron ${n} datos de la copia` : 'Ya tenías todo lo de la copia')
+      }
     } catch (e) { toast((e as Error).message) }
   }
 
@@ -94,7 +113,7 @@ export function Mas({ who }: { who: Person }) {
           <button className="row" onClick={download}><span className="grow">Exportar todo</span><span className="chev">›</span></button>
           <button className="row" onClick={() => file.current?.click()}><span className="grow">Importar</span><span className="chev">›</span></button>
         </div>
-        <input ref={file} type="file" accept="application/json" hidden onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
+        <input ref={file} type="file" accept="application/json" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f) }} />
       </Section>
 
       <Section>

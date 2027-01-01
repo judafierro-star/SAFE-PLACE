@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useProfiles } from '../../auth/session'
-import { add, remove, setDoc, update, useDoc, useList } from '../../data/store'
+import { add, canDelete, remove, setDoc, update, useDoc, useList } from '../../data/store'
 import type { Base, Person } from '../../data/types'
 import { addDays, fmt, parse, today } from '../../logic/dates'
 import { dayStatus, useChecks, useHabits } from '../../logic/habits'
@@ -18,7 +18,7 @@ const longDate = (k: string) => fmt(k, { day: 'numeric', month: 'long', year: 'n
 function useEditor<T extends Base>(col: string, who: Person) {
   const [ed, setEd] = useState<T | 'new' | null>(null)
   const save = (v: Partial<T>) => ed === 'new' ? add<T>(col, v as any, who, 'juntos') : ed && update<T>(col, ed.id, v)
-  const del = ed && ed !== 'new' ? () => remove(col, ed.id) : undefined
+  const del = ed && ed !== 'new' && canDelete(ed, who) ? () => remove(col, ed.id) : undefined
   return { ed, setEd, save, del }
 }
 function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
@@ -189,7 +189,7 @@ export function Capsulas({ who }: P) {
             {open.img && <img src={open.img} alt="" />}
             <p className="hand">{open.text}</p>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              {open.by === who ? <button className="btn plain danger" onClick={() => { if (confirm('¿Borrar la cápsula?')) { remove('capsules', open.id); setOpen(null) } }}>Borrar</button> : <span />}
+              {canDelete(open, who) ? <button className="btn plain danger" onClick={() => { if (confirm('¿Borrar la cápsula?')) { remove('capsules', open.id); setOpen(null) } }}>Borrar</button> : <span />}
               <button className="btn filled" onClick={() => setOpen(null)}>Cerrar</button>
             </div>
           </div>
@@ -209,7 +209,7 @@ const WHEEL_DEFAULTS: Record<string, string[]> = {
 const WCOL = ['#E10600', '#7B5CD6', '#F5B700', '#22C55E', '#2563EB', '#EC4899', '#F97316', '#14B8A6']
 export function Ruleta({ who }: P) {
   const saved = useList<Wheel>('wheels')
-  const wheels: { id?: string; name: string; opts: string[] }[] = [...Object.entries(WHEEL_DEFAULTS).filter(([n]) => !saved.some(w => w.name === n)).map(([name, opts]) => ({ name, opts })), ...saved]
+  const wheels: { id?: string; by?: Person; name: string; opts: string[] }[] = [...Object.entries(WHEEL_DEFAULTS).filter(([n]) => !saved.some(w => w.name === n)).map(([name, opts]) => ({ name, opts })), ...saved]
   const [i, setI] = useState(0)
   const [rot, setRot] = useState(0)
   const [res, setRes] = useState<string | null>(null)
@@ -249,7 +249,7 @@ export function Ruleta({ who }: P) {
       <button className="btn plain block" onClick={() => setEd('edit')}>Editar opciones</button>
       {ed && <FormSheet title={ed === 'new' ? 'Nueva ruleta' : 'Editar ruleta'} fields={[{ k: 'name', label: 'Pregunta', type: 'text', req: true }, { k: 'opts', label: 'Opciones (una por línea)', type: 'area', req: true }]}
         initial={ed === 'edit' ? { name: w.name, opts: w.opts.join('\n') } : {}} onClose={() => setEd(null)} onSave={saveWheel}
-        onDelete={ed === 'edit' && w.id ? () => { remove('wheels', w.id!); setI(0) } : undefined} />}
+        onDelete={ed === 'edit' && w.id && canDelete(w, who) ? () => { remove('wheels', w.id!); setI(0) } : undefined} />}
     </>
   )
 }
@@ -371,7 +371,7 @@ export function Stickers({ who }: P) {
       <Section title="Emojis"><div className="stickerboard">{EMOJI_ST.map(s => <button key={s} onClick={() => send({ emoji: s })}>{s}</button>)}</div></Section>
       <Section title="Nuestros stickers" footer="Mantén presionado uno tuyo para borrarlo.">
         <div className="stickerboard">
-          {custom.map(s => <button key={s.id} onClick={() => send({ img: s.img })} onContextMenu={ev => { ev.preventDefault(); if (s.by === who && confirm('¿Borrar sticker?')) remove('stickers', s.id) }}><img src={s.img} alt="" /></button>)}
+          {custom.map(s => <button key={s.id} onClick={() => send({ img: s.img })} onContextMenu={ev => { ev.preventDefault(); if (canDelete(s, who) && confirm('¿Borrar sticker?')) remove('stickers', s.id) }}><img src={s.img} alt="" /></button>)}
           <label className="st-add">＋<input type="file" accept="image/*" hidden onChange={ev => create(ev.target.files?.[0])} /></label>
         </div>
       </Section>

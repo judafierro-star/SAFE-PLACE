@@ -102,6 +102,9 @@ export function update<T extends Base>(col: string, id: string, patch: Partial<T
   write('c:' + col, list<T>(col).map(i => (i.id === id ? deepMerge(i, { ...patch, updated: Date.now() }) : i)))
 }
 
+/** Solo borra quien lo creó: la nube rechaza el borrado del otro y lo borrado volvería. */
+export const canDelete = (item: { by?: Person }, who: Person) => item.by === who
+
 export function remove(col: string, id: string) {
   write('c:' + col, list<Base>(col).filter(i => i.id !== id))
 }
@@ -125,15 +128,63 @@ export function exportAll(): string {
   const data: Record<string, unknown> = {}
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)!
-    if (k.startsWith(PREFIX)) data[k.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(k)!)
+    if (!k.startsWith(PREFIX)) continue
+    try { data[k.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(k)!) } catch { /* marcas sueltas del teléfono (texto, no datos) */ }
   }
   return JSON.stringify({ app: 'safe-place', version: 1, exported: new Date().toISOString(), data }, null, 2)
 }
 
-export function importAll(json: string): number {
-  const parsed = JSON.parse(json)
-  if (parsed?.app !== 'safe-place' || typeof parsed.data !== 'object') throw new Error('Archivo no reconocido')
+/** Propios de cada teléfono o de la cuenta: una copia nunca los cambia. */
+const NOT_IMPORTED = ['session', 'pomo', 'c:devices', 'c:icallinks']
+const isMap = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
+const isItem = (i: any): i is Base => isMap(i) && typeof i.id === 'string' && (i.by === 'j' || i.by === 's')
+const newer = (a: Base, b: Base) => (Number(a.updated) || 0) > (Number(b.updated) || 0)
+
+/** Junta registros: conserva todo lo actual, suma lo que falta y, si están en ambos, deja el más reciente. */
+function mergeItems(now: Base[], copy: Base[], me?: Person) {
+  const byId = new Map(now.map(i => [i.id, i]))
   let n = 0
-  for (const [k, v] of Object.entries(parsed.data)) { write(k, v); n++ }
-  return n
+  for (const c of copy) {
+    if (!isItem(c)) continue
+    const cur = byId.get(c.id)
+    // Con cuenta conectada, la nube no acepta crear a nombre del otro ni cambiarle quién lo ve.
+    const allowed = cur ? cur.by === c.by && (!me || c.by === me || c.vis === cur.vis) : !me || c.by === me
+    if (allowed && (!cur || newer(c, cur))) { byId.set(c.id, c); n++ }
+  }
+  return { n, value: [...byId.values()].sort((a, b) => a.ts - b.ts) }
+}
+
+/** Junta un documento suelto: gana lo actual; la copia solo llena las entradas que faltan. */
+function mergeDoc(key: string, now: unknown, copy: unknown) {
+  if (now !== undefined && !(isMap(now) && isMap(copy))) return { n: 0, value: now }
+  if (!isMap(copy)) return { n: 1, value: copy }
+  const out: Record<string, any> = { ...(now as object | undefined) }
+  let n = 0
+  for (const [k, v] of Object.entries(copy)) {
+    if (!(k in out)) {
+      if (key === 'profiles' && isMap(v)) { const { pinHash: _, ...rest } = v; out[k] = rest } // la clave nunca viene de una copia
+      else out[k] = v
+      n++
+    } else if (key === 'checks' && isMap(v) && isMap(out[k])) { // un mismo día: se suman los hábitos que falten
+      if (Object.keys(v).some(h => !(h in out[k]))) { out[k] = { ...v, ...out[k] }; n++ }
+    }
+  }
+  return { n, value: out }
+}
+
+/**
+ * Junta una copia con lo que hay, sin borrar nada aquí ni en la nube. Devuelve cuántos datos entraron.
+ * `me`: dueño de la cuenta conectada, si la hay.
+ */
+export function importAll(json: string, me?: Person): number {
+  const parsed = JSON.parse(json)
+  if (parsed?.app !== 'safe-place' || !isMap(parsed.data)) throw new Error('Archivo no reconocido')
+  let total = 0
+  for (const [k, v] of Object.entries(parsed.data)) {
+    if (NOT_IMPORTED.includes(k) || v == null) continue
+    if (k.startsWith('c:') && !Array.isArray(v)) continue
+    const { n, value } = k.startsWith('c:') ? mergeItems(list(k.slice(2)), v as Base[], me) : mergeDoc(k, read<unknown>(k, undefined), v)
+    if (n) { write(k, value); total += n }
+  }
+  return total
 }
