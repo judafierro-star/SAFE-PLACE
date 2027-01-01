@@ -24,7 +24,17 @@ registerRoute(({ url }) => url.origin === self.location.origin && url.pathname.s
   if (!g) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${b.size}` } })
   return new Response(b.slice(g[0], g[1] + 1, t), { status: 206, headers: { 'Content-Type': t, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${g[0]}-${g[1]}/${b.size}`, 'Content-Length': String(g[1] - g[0] + 1) } })
 })
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+// Nuestra ruta (public/ruta): va aparte para no pesar en la instalación. Lo ya visto queda guardado y abre sin internet.
+registerRoute(({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/ruta/'), async ({ request, url }) => {
+  const c = await caches.open('ruta'), fija = /^\/ruta\/(f|c)\/|\.woff2$|\/pdf\./.test(url.pathname), hay = await c.match(url.pathname)
+  if (hay && fija) return hay
+  try {
+    const r = await fetch(request.mode === 'navigate' ? url.pathname : request)
+    if (r.ok) await c.put(url.pathname, r.clone()).catch(() => {})
+    return r
+  } catch (e) { if (hay) return hay; throw e }
+})
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/ruta\//] }))
 
 // Notificaciones push (FCM manda los datos en `data`)
 self.addEventListener('push', e => {

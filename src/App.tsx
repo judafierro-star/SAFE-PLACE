@@ -34,6 +34,7 @@ const Carrera = lazy(() => load.carrera().then(m => ({ default: m.Carrera })))
 const Trofeos = lazy(() => load.trofeos().then(m => ({ default: m.Trofeos })))
 const Habitos = lazy(() => load.habitos().then(m => ({ default: m.Habitos })))
 const Agenda = lazy(() => load.agenda().then(m => ({ default: m.Agenda })))
+const Ruta = lazy(() => import('./screens/Ruta').then(m => ({ default: m.Ruta })))
 const Regalo = lazy(() => import('./screens/regalo/Editor').then(m => ({ default: m.Editor })))
 setTimeout(() => { for (const f of Object.values(load)) f().catch(() => {}) }, 2500)
 
@@ -89,6 +90,7 @@ export default function App() {
         {page === 'carrera' && <Carrera who={who} />}
         {page === 'trofeos' && <Trofeos who={who} />}
         {page === 'regalo' && who === 'j' && <Regalo />}
+        {page === 'ruta' && <Ruta />}
         {page === 'habitos' && <Habitos who={who} />}
         {page?.startsWith('v:') && <VidaPage id={page.split(':')[1]} owner={page.split(':')[2] as 'j' | 's'} who={who} />}
         {page?.startsWith('j:') && <JuntosPage id={page.slice(2)} who={who} />}

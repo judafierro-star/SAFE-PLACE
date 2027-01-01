@@ -9,6 +9,7 @@ import { Avatar, Section, Sheet, toast } from '../ui/kit'
 import { CuentaSection } from './Cuenta'
 import { NotificacionesSection } from './Notificaciones'
 import { Cumple } from '../ui/Cumple'
+import { RutaTarjeta } from '../ui/RutaTarjeta'
 import { lugares } from '../logic/caja'
 import { useNav } from '../ui/nav'
 import { onSyncStatus } from '../firebase/sync'
@@ -58,6 +59,8 @@ export function Mas({ who }: { who: Person }) {
       </div>
 
       {who === 's' && lugares(Date.now()).mas && <div style={{ marginTop: 16 }}><Cumple /></div>}
+
+      <RutaTarjeta onOpen={() => push('ruta')} />
 
       <Section title="Progreso">
         <div className="group">

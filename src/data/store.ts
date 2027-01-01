@@ -78,6 +78,8 @@ export function useDoc<T>(key: string, fallback: T): T {
   return useSyncExternalStore(l => subscribe(key, l), () => read(key, fallback))
 }
 
+export const subscribeDoc = (key: string, l: () => void) => subscribe(key, l)
+
 /* ---------- colecciones ---------- */
 const EMPTY: never[] = []
 export function list<T extends Base>(col: string): T[] { return read<T[]>('c:' + col, EMPTY) }
