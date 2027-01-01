@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getDoc, patchDoc, subscribeDoc } from '../data/store'
+import { papeles } from '../firebase/papeles'
 import { useNav } from '../ui/nav'
 import '../styles/ruta.css'
 
@@ -15,6 +16,7 @@ export function Ruta() {
     const w = window as unknown as { RUTA?: unknown }
     let stop = () => {}
     w.RUTA = {
+      papeles,
       lee: () => getDoc<Doc>('ruta', {}),
       escribe: (c: Doc) => patchDoc<Doc>('ruta', {}, c),
       escucha: (f: (d: Doc) => void) => { stop(); stop = subscribeDoc('ruta', () => f(getDoc<Doc>('ruta', {}))) },
