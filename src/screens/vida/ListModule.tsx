@@ -26,16 +26,8 @@ export function ListModule<T extends Base>({ cfg, who, owner, header }: { cfg: L
   const ro = owner !== who
   const items = all.filter(i => i.by === owner && (!ro || i.vis !== 'privado')).sort(cfg.sort ?? ((a, b) => b.ts - a.ts))
   const [ed, setEd] = useState<T | 'new' | null>(null)
-  const fields: Field[] = [...cfg.fields, { k: '_shared', label: 'El otro lo ve', type: 'toggle' }]
   const groups = cfg.groups ?? [{ label: '', test: () => true }]
-  const row = (i: T) => (
-    <button key={i.id} className="row" disabled={ro} onClick={() => setEd(i)}>
-      {cfg.icon && <span style={{ fontSize: 20 }}>{cfg.icon(i)}</span>}
-      <span className="grow">{cfg.title(i)}{cfg.sub && <span className="sub">{cfg.sub(i)}</span>}</span>
-      {cfg.right?.(i)}
-      {!ro && i.vis === 'privado' && <span className="det" title="Privado">🔒</span>}
-    </button>
-  )
+  const row = (i: T) => <ItemRow key={i.id} cfg={cfg} item={i} ro={ro} onOpen={() => setEd(i)} />
   return (
     <>
       {header?.(items)}
@@ -52,14 +44,33 @@ export function ListModule<T extends Base>({ cfg, who, owner, header }: { cfg: L
           </Section>
         )
       })}
-      {ed && <FormSheet title={ed === 'new' ? cfg.addLabel : 'Editar'} fields={fields}
-        initial={ed === 'new' ? { ...cfg.defaults?.(), _shared: cfg.shared ?? true } : { ...ed, _shared: ed.vis !== 'privado' }}
-        onClose={() => setEd(null)} onDelete={ed !== 'new' ? () => remove(cfg.col, ed.id) : undefined}
-        onSave={({ _shared, ...v }) => {
-          const vis = _shared ? 'compartido' : 'privado'
-          if (ed === 'new') add<T>(cfg.col, v as any, who, vis)
-          else update<T>(cfg.col, ed.id, { ...v, vis } as any)
-        }} />}
+      {ed && <ItemSheet cfg={cfg} who={who} item={ed} onClose={() => setEd(null)} />}
     </>
   )
+}
+
+/** Fila de una cosa de la lista. `tag` va antes del detalle (para mezclar listas). */
+export function ItemRow<T extends Base>({ cfg, item: i, ro, tag, onOpen }: { cfg: ListCfg<T>; item: T; ro: boolean; tag?: string; onOpen: () => void }) {
+  const sub = cfg.sub?.(i)
+  return (
+    <button className="row" disabled={ro} onClick={onOpen}>
+      {cfg.icon && <span style={{ fontSize: 20 }}>{cfg.icon(i)}</span>}
+      <span className="grow">{cfg.title(i)}{(sub || tag) && <span className="sub">{tag && <span className="ltag">{tag}</span>}{sub}</span>}</span>
+      {cfg.right?.(i)}
+      {!ro && i.vis === 'privado' && <span className="det" title="Privado">🔒</span>}
+    </button>
+  )
+}
+
+/** Hoja para crear (`item="new"`) o editar una cosa de la lista. */
+export function ItemSheet<T extends Base>({ cfg, who, item: ed, onClose }: { cfg: ListCfg<T>; who: Person; item: T | 'new'; onClose: () => void }) {
+  const fields: Field[] = [...cfg.fields, { k: '_shared', label: 'El otro lo ve', type: 'toggle' }]
+  return <FormSheet title={ed === 'new' ? cfg.addLabel : 'Editar'} fields={fields}
+    initial={ed === 'new' ? { ...cfg.defaults?.(), _shared: cfg.shared ?? true } : { ...ed, _shared: ed.vis !== 'privado' }}
+    onClose={onClose} onDelete={ed !== 'new' ? () => remove(cfg.col, ed.id) : undefined}
+    onSave={({ _shared, ...v }) => {
+      const vis = _shared ? 'compartido' : 'privado'
+      if (ed === 'new') add<T>(cfg.col, v as any, who, vis)
+      else update<T>(cfg.col, ed.id, { ...v, vis } as any)
+    }} />
 }

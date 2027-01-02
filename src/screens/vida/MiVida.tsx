@@ -2,12 +2,14 @@ import type { ComponentType } from 'react'
 import { useProfiles } from '../../auth/session'
 import { useSettings } from '../../data/settings'
 import type { Person } from '../../data/types'
+import { seccionesVisibles } from '../../logic/pendientes'
 import { useNav, type Page } from '../../ui/nav'
 import { PageHead } from '../../ui/PageHead'
 import { Section } from '../../ui/kit'
 import { Enlaces } from './Enlaces'
 import { Finanzas } from './Finanzas'
-import { Amigos, Fe, Iglesia, Paddock, Proyectos, Revision, Salud, Taller, Trabajo, Universidad, type M } from './modules'
+import { Pendientes } from './Pendientes'
+import { Amigos, Fe, Paddock, Revision, Salud, Taller, Universidad, type M } from './modules'
 
 interface Mod { id: string; name: string; icon: string; color: string; desc: string; C: ComponentType<M>; privateOnly?: boolean }
 const LinkMod: ComponentType<M> = ({ who, owner }) => <Enlaces who={who} owner={owner} />
@@ -24,10 +26,8 @@ export const VIDA: Record<Person, Mod[]> = {
   j: [
     { id: 'finanzas', name: 'Finanzas', icon: '💰', color: '#16A34A', desc: 'Cuentas, presupuesto, deudas', C: FinMod, privateOnly: true },
     { id: 'salud', name: 'Salud', icon: '❤️‍🩹', color: '#DC2626', desc: 'Ejercicio, peso, sueño', C: Salud },
-    { id: 'proyectos', name: 'Proyectos', icon: '🚀', color: '#F97316', desc: 'Crecimiento y metas', C: Proyectos },
+    { id: 'pendientes', name: 'Pendientes', icon: '✅', color: '#475569', desc: 'Trabajo, Iglesia y proyectos', C: Pendientes },
     { id: 'amigos', name: 'Amigos', icon: '🤝', color: '#14B8A6', desc: 'No perder contacto', C: Amigos },
-    { id: 'trabajo', name: 'Trabajo', icon: '💼', color: '#475569', desc: 'Pendientes', C: Trabajo },
-    { id: 'iglesia', name: 'Iglesia', icon: '⛪', color: '#7B5CD6', desc: 'Servicio y pendientes', C: Iglesia },
     { id: 'paddock', name: 'Paddock', icon: '🏁', color: '#E10600', desc: 'F1 y Barça', C: Paddock },
     { id: 'revision', name: 'Revisión', icon: '📝', color: '#0EA5E9', desc: 'Domingo: mi semana', C: Revision },
     ENLACES,
@@ -46,7 +46,8 @@ function Tiles({ mods, owner }: { mods: Mod[]; owner: Person }) {
 export function MiVida({ who }: { who: Person }) {
   const settings = useSettings(), profiles = useProfiles()
   const other: Person = who === 'j' ? 's' : 'j'
-  const visible = (p: Person) => VIDA[p].filter(m => !settings.hide[p]?.includes(m.name))
+  const visible = (p: Person) => VIDA[p].filter(m => !settings.hide[p]?.includes(m.name)
+    && (m.id !== 'pendientes' || seccionesVisibles(settings.hide[p]).length > 0))
   return <>
     <h1 className={'large-title' + (who === 's' ? ' hand' : '')}>Mi vida</h1>
     <p className="subtitle">Lo tuyo. Lo que marques como compartido lo puede seguir {profiles[other].name}.</p>

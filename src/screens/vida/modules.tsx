@@ -310,15 +310,14 @@ export function Salud({ who, owner }: M) {
 }
 
 /* ---------------- Proyectos ---------------- */
-interface Project extends Base { name: string; area: string; progress: string; next: string; due: string; status: string }
-const projCfg: ListCfg<Project> = {
+export interface Project extends Base { name: string; area: string; progress: string; next: string; due: string; status: string }
+export const projCfg: ListCfg<Project> = {
   col: 'projects', addLabel: 'Proyecto',
   fields: [{ k: 'name', label: 'Proyecto o meta', type: 'text', req: true }, { k: 'area', label: 'Área', type: 'select', options: ['Crecimiento', 'Trabajo', 'Iglesia', 'Finanzas', 'Estudio', 'Personal'] }, { k: 'status', label: 'Estado', type: 'select', options: ['Activo', 'En pausa', 'Terminado'] }, { k: 'progress', label: 'Avance (%)', type: 'number', ph: '0' }, { k: 'next', label: 'Siguiente paso', type: 'text' }, { k: 'due', label: 'Fecha meta', type: 'date' }],
   title: p => p.name, icon: p => p.status === 'Terminado' ? '🏁' : p.status === 'En pausa' ? '⏸️' : '🚀',
   sub: p => <><span className="goalbar"><i style={{ width: `${Math.min(100, num(p.progress))}%`, background: 'var(--accent)' }} /></span>{[p.area, `${num(p.progress)}%`, p.next && `→ ${p.next}`, p.due && `meta ${short(p.due)}`].filter(Boolean).join(' · ')}</>,
   groups: [{ label: 'Activos', test: p => p.status === 'Activo' }, { label: 'En pausa', test: p => p.status === 'En pausa' }, { label: 'Terminados', test: p => p.status === 'Terminado' }],
 }
-export const Proyectos = ({ who, owner }: M) => <ListModule cfg={projCfg} who={who} owner={owner} />
 
 /* ---------------- Amigos ---------------- */
 interface Friend extends Base { name: string; last: string; every: string; note: string }
@@ -336,7 +335,7 @@ export function Amigos({ who, owner }: M) {
 }
 
 /* ---------------- Trabajo e Iglesia ---------------- */
-interface Task extends Base { text: string; area: string; due: string; done?: boolean; note: string }
+export interface Task extends Base { text: string; area: string; due: string; done?: boolean; note: string }
 const taskCfg = (area: string): ListCfg<Task> => ({
   col: 'tasks', addLabel: 'Pendiente',
   fields: [{ k: 'text', label: 'Pendiente', type: 'text', req: true }, { k: 'due', label: 'Para', type: 'date' }, { k: 'note', label: 'Notas', type: 'area' }],
@@ -347,9 +346,7 @@ const taskCfg = (area: string): ListCfg<Task> => ({
   right: t => <span className={'tcheck' + (t.done ? ' on' : '')} role="button" onClick={e => { e.stopPropagation(); update<Task>('tasks', t.id, { done: !t.done }) }}>{t.done ? '✓' : ''}</span>,
   groups: [{ label: 'Pendientes', test: t => t.area === area && !t.done }, { label: 'Hechos', test: t => t.area === area && !!t.done }],
 })
-const T_TRABAJO = taskCfg('Trabajo'), T_IGLESIA = taskCfg('Iglesia')
-export const Trabajo = ({ who, owner }: M) => <ListModule cfg={T_TRABAJO} who={who} owner={owner} />
-export const Iglesia = ({ who, owner }: M) => <ListModule cfg={T_IGLESIA} who={who} owner={owner} />
+export const T_TRABAJO = taskCfg('Trabajo'), T_IGLESIA = taskCfg('Iglesia')
 
 /* ---------------- Paddock: F1 y Barça ---------------- */
 interface F1Race { round: string; raceName: string; date: string; time?: string; Circuit: { circuitName: string; Location: { country: string } } }
