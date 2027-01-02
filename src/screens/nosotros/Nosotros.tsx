@@ -3,7 +3,7 @@ import { useProfiles } from '../../auth/session'
 import { add, patchDoc, update, useList } from '../../data/store'
 import type { Base, Person, Profile, Who } from '../../data/types'
 import { DEFAULT_PROFILES } from '../../auth/session'
-import { DAY_LETTERS, addDays, fmt, mondayOf, today } from '../../logic/dates'
+import { DAY_LETTERS, addDays, fmt, key, mondayOf, today } from '../../logic/dates'
 import { dayScore, useChecks, useHabits } from '../../logic/habits'
 import { moodInfo, moodOf, useMoods } from '../../logic/mood'
 import { carinoStreak, isSealed, markSeen, preguntaHoy, shrinkImage, usePosts, visiblePost, type Post, type PostKind } from '../../logic/posts'
@@ -57,12 +57,13 @@ function Muro({ who, other, profiles, onMe }: { who: Person; other: Person; prof
   const avatars = { j: profiles.j.avatar, s: profiles.s.avatar }
   const pregunta = preguntaHoy()
   const shown = useMemo(() => posts
-    .filter(p => visiblePost(p, who))
-    .filter(p => filter === 'todo' || (filter === 'sorpresa' ? !!p.until : filter === 'mensaje' ? (p.kind === 'mensaje' || p.kind === 'gratitud') : p.kind === filter))
-    .filter(p => !q.trim() || `${p.text} ${p.place ?? ''} ${p.replies?.map(r => r.text).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()))
+    // Un sobre cerrado sale en el muro, pero no en filtros ni búsquedas que delaten qué trae.
+    .filter(p => visiblePost(p, who) || isSealed(p, who))
+    .filter(p => filter === 'todo' || (filter === 'sorpresa' ? !!p.until : !isSealed(p, who) && (filter === 'mensaje' ? (p.kind === 'mensaje' || p.kind === 'gratitud') : p.kind === filter)))
+    .filter(p => !q.trim() || !isSealed(p, who) && `${p.text} ${p.place ?? ''} ${p.replies?.map(r => r.text).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => Number(!!b.pin) - Number(!!a.pin) || b.ts - a.ts), [posts, who, filter, q])
   const racha = carinoStreak(posts)
-  const answered = posts.some(p => p.by === who && p.text.startsWith('❓ ' + pregunta) && new Date(p.ts).toISOString().slice(0, 10) === today())
+  const answered = posts.some(p => p.by === who && p.text.startsWith('❓ ' + pregunta) && key(new Date(p.ts)) === today())
 
   const sendAnswer = () => {
     if (!answer.trim()) return
@@ -256,7 +257,7 @@ function Recuerdos({ who, profiles }: { who: Person; profiles: Record<Who, Profi
           {paper ? (
             <div className="postit paper" style={{ background: paper.color ?? '#FFE58A' }}>
               <p>{paper.text}</p>
-              <span className="sub">— {profiles[paper.by].name}, {fmt(new Date(paper.ts).toISOString().slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <span className="sub">— {profiles[paper.by].name}, {fmt(key(new Date(paper.ts)), { day: 'numeric', month: 'long', year: 'numeric' })}</span>
             </div>
           ) : <button className="btn filled" onClick={draw}>Sacar un papelito</button>}
         </div>
@@ -268,7 +269,7 @@ function Recuerdos({ who, profiles }: { who: Person; profiles: Record<Who, Profi
             {fotos.slice(page * 2, page * 2 + 2).map((p, i) => (
               <figure key={p.id} className="polaroid" style={{ transform: `rotate(${i ? 2 : -2}deg)` }}>
                 <img src={p.img} alt={p.text} />
-                <figcaption className="hand">{p.text || p.place || fmt(new Date(p.ts).toISOString().slice(0, 10), { day: 'numeric', month: 'short' })}</figcaption>
+                <figcaption className="hand">{p.text || p.place || fmt(key(new Date(p.ts)), { day: 'numeric', month: 'short' })}</figcaption>
               </figure>
             ))}
             {!fotos.length && <div className="empty">📷</div>}

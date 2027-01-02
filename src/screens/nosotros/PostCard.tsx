@@ -38,7 +38,7 @@ export function PostCard({ p, who, names, colors, avatars, onEdit, onZoom }: {
     return (
       <article className="post">
         <Head p={p} names={names} colors={colors} avatars={avatars} />
-        <button className={'envelope' + (ready ? ' ready' : '')} disabled={!ready} onClick={() => update<Post>('posts', p.id, { opened: true })}>
+        <button className={'envelope' + (ready ? ' ready' : '')} disabled={!ready} onClick={() => update<Post>('posts', p.id, { opened: true, seen: { [who]: Date.now() } })}>
           <span className="flap" /><span className="seal">💌</span>
           <b>{ready ? 'Tienes una sorpresa' : 'Sorpresa sellada'}</b>
           <span className="sub">{ready ? 'Toca para abrirla' : `Se abre el ${fmt(p.until!, { day: 'numeric', month: 'long' })}`}</span>
