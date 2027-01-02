@@ -36,6 +36,13 @@ export function setRemoteHook(h: RemoteHook | null) {
 /** Sin cuenta conectada no hay a quién enviar: no se acumulan cambios. */
 export function dropPending() { pending = null }
 
+/** Memoria del navegador llena: se avisa una sola vez por apertura de la app, hasta que lo cierren. */
+let full: 'no' | 'avisar' | 'visto' = 'no'
+const fullListeners = new Set<Listener>()
+const setFull = (v: typeof full) => { full = v; fullListeners.forEach(l => l()) }
+export const dismissStorageFull = () => setFull('visto')
+export const useStorageFull = () => useSyncExternalStore(l => { fullListeners.add(l); return () => { fullListeners.delete(l) } }, () => full === 'avisar')
+
 function write<T>(key: string, value: T, fromRemote = false) {
   const prev = read<unknown>(key, undefined)
   if (fromRemote && prev !== undefined && JSON.stringify(prev) === JSON.stringify(value)) return // nada nuevo: no redibujar
@@ -44,7 +51,7 @@ function write<T>(key: string, value: T, fromRemote = false) {
     if (remoteHook) remoteHook(key, value, prev)
     else pending?.set(key, { value, prev: pending.has(key) ? pending.get(key)!.prev : prev })
   }
-  try { localStorage.setItem(PREFIX + key, JSON.stringify(value)) } catch { /* sin espacio */ }
+  try { localStorage.setItem(PREFIX + key, JSON.stringify(value)) } catch { if (full === 'no') setFull('avisar') } // sin espacio
   listeners.get(key)?.forEach(l => l())
 }
 
