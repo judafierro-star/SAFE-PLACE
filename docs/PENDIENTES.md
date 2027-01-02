@@ -17,6 +17,14 @@ Análisis del 2027-01-01 (solo lectura). Al resolver algo, quitarlo de aquí. El
 
 [Soporte · baja] Menores: dos «Pregunta del día» distintas; hábitos privados visibles en «Lado a lado» si los dos perfiles usan el mismo teléfono; el marcador puede diferir entre teléfonos; un evento dañado deja la app en blanco; las reglas dejan reescribir lo compartido del otro.
 
+## Encontrado al arreglar A y B
+- [Soporte · media] En lo «de los dos», quien no lo creó puede cambiar «Quién lo ve» (`EventSheet.tsx`, y `HabitSheet.tsx` al quitar «De equipo») y la nube rechaza ese cambio completo. Listo cuando: esa opción solo le sale al autor.
+- [Soporte · media] Exportar incluye la huella de las claves (`pinHash`), corta y fácil de adivinar. Propuesto para C. Listo cuando: la copia no la lleva.
+- [Soporte · baja] `Mas.tsx`: el nombre de la copia descargada usa la hora UTC y puede salir con fecha de mañana.
+- [Mejora · baja] El sello de las sorpresas es solo de pantalla: el contenido sí llega al teléfono y a la copia descargada.
+- [Mejora · baja] Con cuenta conectada, importar no recupera registros del otro que ya no están en la nube: cada quien importa su copia.
+- Sin comprobar: importar en un teléfono real con la cuenta conectada y cómo se ve el sobre cerrado.
+
 ## En curso (2027-01-01)
 - A, datos seguros (2 y 3): rama `claude/datos-seguros`.
 - B, fechas y sorpresas del muro (6 y 8): rama `claude/fechas-y-sorpresas`.
@@ -31,7 +39,6 @@ Análisis del 2027-01-01 (solo lectura). Al resolver algo, quitarlo de aquí. El
 ## Sin decidir
 - [Mejora · baja] Limpieza: Mensajitos, Frases y Stickers al muro; Ruleta a Salidas; Trabajo, Iglesia y Proyectos en «Pendientes».
 - [Mejora · baja] Calendario suscrito en el iPhone: apagado, faltan `ICAL_TOKEN_J` e `ICAL_TOKEN_S`. `ical.yml` publica solo en la dirección antigua.
-- [Mejora · baja] Agregar a CLAUDE.md las pocas reglas del dueño que no están en sus instrucciones generales: ya se le mostraron el 2027-01-01, falta su sí.
 - [Soporte · baja] Ramas viejas: `claude/calendario-3d` tiene 2 cambios sin unir de algo que ya pasó; las demás ya están en main o no aportan.
 
 ## Sin revisar
