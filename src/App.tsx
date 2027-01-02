@@ -3,9 +3,10 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { LegalBanner } from './ui/Legal'
 import { Caja } from './ui/Caja'
 import { SinSilencio } from './ui/SinSilencio'
-import { useSession } from './auth/session'
+import { signOut, useProfiles, useSession } from './auth/session'
 import { useSettings } from './data/settings'
 import { Chooser } from './screens/Chooser'
+import { Clave } from './screens/Clave'
 import { Hoy } from './screens/Hoy'
 import { unseenCount, usePosts } from './logic/posts'
 import { ToastHost } from './ui/kit'
@@ -57,6 +58,7 @@ function useDark(pref: 'auto' | 'claro' | 'oscuro') {
 
 export default function App() {
   const who = useSession()
+  const profiles = useProfiles()
   const settings = useSettings()
   const [tab, setTab] = useState<Tab>('hoy')
   const [stack, setStack] = useState<Page[]>([])
@@ -81,6 +83,8 @@ export default function App() {
   }, [])
 
   if (!who) return <div className="app"><Chooser /><ToastHost /></div>
+  // Sesión abierta de antes y sin clave: primero la crea.
+  if (!profiles[who].pinHash) return <div className="app"><Clave who={who} onBack={signOut} /><ToastHost /></div>
   if (who === 'm') return <div className="app"><Suspense><Maestro /></Suspense><ToastHost /></div>
 
   return (

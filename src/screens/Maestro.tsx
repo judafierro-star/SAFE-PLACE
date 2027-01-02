@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { setPin, signOut, useProfiles, DEFAULT_PROFILES } from '../auth/session'
+import { useEffect, useState } from 'react'
+import { signOut, useAccount, useProfiles, DEFAULT_PROFILES } from '../auth/session'
 import { patchDoc } from '../data/store'
 import { DEFAULT_SETTINGS, useSettings } from '../data/settings'
 import type { Person, Profile, Who } from '../data/types'
-import { Section, toast } from '../ui/kit'
-import { PinSheet } from './Mas'
+import { Section } from '../ui/kit'
+import { CambiarClave } from './Clave'
 
 const SECTIONS = ['Universidad', 'Finanzas', 'Fe', 'Taller', 'Salud', 'Proyectos', 'Amigos', 'Trabajo', 'Iglesia', 'Paddock', 'Revisión', 'Juntos', 'Muro']
 
@@ -12,6 +12,9 @@ export function Maestro() {
   const s = useSettings()
   const profiles = useProfiles()
   const [pin, setPinOpen] = useState(false)
+  const account = useAccount()
+  // Si se cierra o cambia la cuenta de Google, Maestro se cierra.
+  useEffect(() => { if (account !== undefined && account !== 'j') signOut() }, [account])
   const rename = (w: Who, name: string) =>
     patchDoc<Record<Who, Profile>>('profiles', DEFAULT_PROFILES, { [w]: { ...profiles[w], name } })
   const toggle = (p: Person, sec: string) => {
@@ -35,14 +38,9 @@ export function Maestro() {
           ))}
         </div>
       </Section>
-      <Section title="Claves" footer="Quita la clave de alguien si la olvidó.">
+      <Section title="Claves" footer="Si alguien olvida su clave, toca «Olvidé mi clave» al entrar y la cambia con su propia cuenta de Google.">
         <div className="group">
-          <button className="row" onClick={() => setPinOpen(true)}><span className="grow">{profiles.m.pinHash ? 'Cambiar clave del Maestro' : 'Poner clave del Maestro'}</span><span className="chev">›</span></button>
-          {(['j', 's'] as const).map(w => (
-            <button key={w} className="row" disabled={!profiles[w].pinHash} onClick={async () => { await setPin(w, null); toast(`Clave de ${profiles[w].name} quitada`) }}>
-              <span className="grow" style={{ color: profiles[w].pinHash ? 'var(--red)' : 'var(--label3)' }}>Quitar clave de {profiles[w].name}</span>
-            </button>
-          ))}
+          <button className="row" onClick={() => setPinOpen(true)}><span className="grow">Cambiar clave del Maestro</span><span className="chev">›</span></button>
         </div>
       </Section>
       {(['j', 's'] as const).map(p => (
@@ -55,7 +53,7 @@ export function Maestro() {
           </div>
         </Section>
       ))}
-      {pin && <PinSheet who="m" onClose={() => setPinOpen(false)} />}
+      {pin && <CambiarClave who="m" onClose={() => setPinOpen(false)} />}
     </div>
   )
 }
