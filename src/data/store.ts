@@ -112,6 +112,9 @@ export function update<T extends Base>(col: string, id: string, patch: Partial<T
 /** Solo borra quien lo creó: la nube rechaza el borrado del otro y lo borrado volvería. */
 export const canDelete = (item: { by?: Person }, who: Person) => item.by === who
 
+/** «Quién lo ve» solo lo cambia quien lo creó: la nube rechaza el cambio completo si lo hace el otro. */
+export const canSetVis = (item: { by?: Person } | undefined, who: Person) => !item || item.by === who
+
 export function remove(col: string, id: string) {
   write('c:' + col, list<Base>(col).filter(i => i.id !== id))
 }
@@ -148,7 +151,7 @@ export function exportAll(): string {
 }
 
 /** Propios de cada teléfono o de la cuenta: una copia nunca los cambia. */
-const NOT_IMPORTED = ['session', 'pomo', 'fotos-cola', 'c:devices', 'c:icallinks']
+const NOT_IMPORTED = ['session', 'intentos', 'pomo', 'fotos-cola', 'c:devices', 'c:icallinks']
 const isMap = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 const isItem = (i: any): i is Base => isMap(i) && typeof i.id === 'string' && (i.by === 'j' || i.by === 's')
 const newer = (a: Base, b: Base) => (Number(a.updated) || 0) > (Number(b.updated) || 0)

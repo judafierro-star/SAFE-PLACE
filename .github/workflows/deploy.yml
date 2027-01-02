@@ -3,9 +3,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# Un solo grupo con ical.yml: los dos publican el sitio. Van en fila, sin cancelar ni saltarse ninguno.
+concurrency: { group: hosting, queue: max, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
       HAS_ICAL: ${{ secrets.ICAL_TOKEN_J != '' && secrets.ICAL_TOKEN_S != '' }}

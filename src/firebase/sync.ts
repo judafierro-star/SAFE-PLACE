@@ -39,6 +39,23 @@ export function mergeValue(cur: unknown, old: unknown) {
   if (isObj(out) && isObj(old)) for (const k of Object.keys(old)) if (old[k] !== undefined && !(k in out)) out[k] = deleteField()
   return out
 }
+type Perfiles = Record<string, Record<string, unknown>>
+const sinClave = (p: Record<string, unknown>) => { const { pinHash: _, ...rest } = p; return rest }
+/**
+ * Junta los perfiles de la nube con los del teléfono. Manda la nube, salvo una clave creada aquí antes de conectar la
+ * cuenta: si la nube no tiene, se conserva y se sube, solo la del dueño de la cuenta (y Maestro con la que administra).
+ * `server`: la respuesta es del servidor; con lo guardado sin conexión no se sabe si la nube ya tiene clave.
+ */
+export function mergeProfiles(local: Perfiles, remote: Perfiles, me: Person, server: boolean) {
+  const value: Perfiles = { ...local, ...remote }, upload: Perfiles = {}
+  for (const [w, p] of Object.entries(local)) {
+    if (!p?.pinHash || remote[w]?.pinHash) continue
+    const own = w === me || (w === 'm' && me === 'j')
+    if (own) { value[w] = { ...value[w], pinHash: p.pinHash }; if (server) upload[w] = { pinHash: p.pinHash } }
+    else if (server) value[w] = sinClave(value[w])
+  }
+  return { value, upload }
+}
 const itemId = (col: string, id: string) => `${col}~${id}`
 
 function start(me: Person) {
@@ -66,7 +83,11 @@ function start(me: Person) {
     if (SYNC_DOCS.includes(key)) {
       const cur = (value ?? {}) as Record<string, unknown>, old = (prev ?? {}) as Record<string, unknown>
       const changed: Record<string, unknown> = {}
-      for (const k of Object.keys(cur)) if (JSON.stringify(cur[k]) !== JSON.stringify(old[k])) changed[k] = mergeValue(cur[k], old[k])
+      for (const k of Object.keys(cur)) if (JSON.stringify(cur[k]) !== JSON.stringify(old[k])) {
+        const v = changed[k] = mergeValue(cur[k], old[k])
+        // Cambiar el nombre o la foto no reenvía la clave: la nube puede tener una más nueva.
+        if (key === 'profiles' && isObj(v) && isObj(old[k]) && v.pinHash === old[k].pinHash) delete v.pinHash
+      }
       if (Object.keys(changed).length) setDoc(doc(d, 'docs', key), { v: changed }, { merge: true }).catch(fail(`guardar ${key}`))
     } else if (key.startsWith('c:')) {
       const col = key.slice(2)
@@ -86,17 +107,22 @@ function start(me: Person) {
 
   // Nube -> local: documentos
   for (const key of SYNC_DOCS) {
-    let first = true
-    stops.push(onSnapshot(doc(d, 'docs', key), snap => {
+    let first = true, claves = key === 'profiles' // falta confirmar con el servidor qué claves tiene la nube
+    stops.push(onSnapshot(doc(d, 'docs', key), { includeMetadataChanges: claves }, snap => {
       const remote = (snap.data()?.v ?? {}) as Record<string, unknown>
       const local = readRaw<Record<string, unknown> | null>(key, null) ?? {}
       if (first) {
         first = false
         const missing: Record<string, unknown> = {}
-        for (const k of Object.keys(local)) if (!(k in remote)) missing[k] = clean(local[k])
+        for (const k of Object.keys(local)) if (!(k in remote)) missing[k] = clean(key === 'profiles' && isObj(local[k]) ? sinClave(local[k]) : local[k])
         if (Object.keys(missing).length) setDoc(doc(d, 'docs', key), { v: missing }, { merge: true }).catch(fail(`subir ${key}`))
-        applyRemote(key, { ...local, ...remote })
-      } else applyRemote(key, { ...local, ...remote })
+      }
+      if (!claves) return applyRemote(key, { ...local, ...remote })
+      const server = !snap.metadata.fromCache
+      const { value, upload } = mergeProfiles(local as Perfiles, remote as Perfiles, me, server)
+      if (server) claves = false
+      applyRemote(key, value)
+      if (Object.keys(upload).length) setDoc(doc(d, 'docs', key), { v: upload }, { merge: true }).catch(fail('subir la clave'))
     }, fail(`leer ${key}`)))
   }
 

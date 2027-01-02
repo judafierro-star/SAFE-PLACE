@@ -22,7 +22,7 @@ beforeEach(async () => {
   vi.resetModules(); localStorage.clear(); g.phone = null; g.popup = null
   store = await import('../src/data/store'); s = await import('../src/auth/session')
 })
-afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = '' })
+afterEach(() => { vi.useRealTimers(); act(() => root?.unmount()); root = null; document.body.innerHTML = '' })
 
 const session = () => store.getDoc('session', null)
 const pinOf = (w: string) => (store.getDoc<any>('profiles', {})[w] ?? {}).pinHash
@@ -156,4 +156,85 @@ it('app: Maestro opens with account and PIN, and closes when leaving the app or 
   await opens()
   act(() => g.watch('s')); await settle()
   expect(text()).toContain('¿Quién eres?')
+})
+
+/* ---------- espera tras varias claves incorrectas ---------- */
+const clock = (ms: number) => vi.setSystemTime(Date.now() + ms)
+const fail = async (w: 'j' | 's' | 'm', n: number) => { for (let i = 0; i < n; i++) expect(await s.enter(w, '000' + i)).toBe(false) }
+const freeze = () => vi.useFakeTimers({ toFake: ['Date'] })
+const reopen = async () => { vi.resetModules(); store = await import('../src/data/store'); s = await import('../src/auth/session') }
+
+it('wait: five misses in a row lock that profile only, even with the right PIN, until the time passes', async () => {
+  freeze(); await give('j', '1357'); await give('s', '1357')
+  await fail('j', 4); expect(s.waitLeft('j')).toBe(0)
+  await fail('j', 1); expect(s.waitLeft('j')).toBe(30e3)
+  expect(await s.enter('j', '1357')).toBe(false); expect(s.waitLeft('s')).toBe(0)
+  clock(29e3); expect(await s.enter('j', '1357')).toBe(false)
+  clock(1e3); expect(await s.enter('j', '1357')).toBe(true); expect(s.waitLeft('j')).toBe(0)
+  await fail('j', 4); expect(s.waitLeft('j')).toBe(0) // volvió a cero
+})
+it('wait: grows with each miss up to 15 minutes', async () => {
+  freeze(); await give('j', '1357'); await fail('j', 5)
+  for (const sec of [30, 60, 120, 300, 900, 900]) { expect(s.waitLeft('j')).toBe(sec * 1e3); clock(sec * 1e3); await fail('j', 1) }
+})
+it('wait: survives closing and opening the app, also half way through a PIN', async () => {
+  freeze(); await give('j', '135790')
+  for (let i = 0; i < 5; i++) { expect(await s.enter('j', '1111')).toBe(false); await reopen() }
+  expect(s.waitLeft('j')).toBe(30e3); expect(await s.enter('j', '135790')).toBe(false)
+})
+it('wait: typing one PIN of 4, 5 or 6 digits is a single try and the last one can be finished', async () => {
+  for (const pin of ['1357', '13579', '135790']) {
+    await give('s', pin); await fail('s', 4)
+    for (let n = 4; n <= pin.length; n++) expect(await s.enter('s', pin.slice(0, n))).toBe(n === pin.length)
+    expect(s.waitLeft('s')).toBe(0)
+  }
+  await fail('s', 4)
+  for (const p of ['9999', '99999', '999999']) await s.enter('s', p)
+  expect(s.waitLeft('s')).toBeGreaterThan(29e3)
+})
+it('wait: erasing a digit and trying another one counts as a new try', async () => {
+  await give('j', '13579')
+  for (const p of ['1357', '13570', '13571', '13572', '13573', '13574']) expect(await s.enter('j', p)).toBe(false)
+  expect(s.waitLeft('j')).toBeGreaterThan(0)
+  expect(await s.enter('j', '13579')).toBe(false)
+})
+it('wait: many tries at the same time do not slip through', async () => {
+  await give('j', '0007')
+  const r = await Promise.all(Array.from({ length: 10 }, (_, i) => s.enter('j', '000' + i)))
+  expect(r).not.toContain(true); expect(s.waitLeft('j')).toBeGreaterThan(0)
+})
+it('wait: moving the clock back neither skips it nor makes it endless', async () => {
+  freeze(); await give('j', '1357'); await fail('j', 5); clock(-864e5)
+  expect(await s.enter('j', '1357')).toBe(false); expect(s.waitLeft('j')).toBe(30e3)
+  clock(30e3); expect(await s.enter('j', '1357')).toBe(true)
+})
+it('wait: changing the PIN shares the count, and an imported copy cannot erase it', async () => {
+  await give('j', '1357'); await fail('j', 2)
+  for (let i = 0; i < 3; i++) expect(await s.changePin('j', '0000', '2468')).toBe(false)
+  expect(await s.changePin('j', '1357', '2468')).toBe(false); expect(await s.enter('j', '1357')).toBe(false)
+  store.importAll(JSON.stringify({ app: 'safe-place', data: { intentos: { j: { n: 0, at: 0 } } } }))
+  expect(s.waitLeft('j')).toBeGreaterThan(0)
+})
+it('app: during the wait the keypad is off, and «Olvidé mi clave» still gets in', async () => {
+  await give('s', '1357'); g.phone = 's'; g.popup = 's'; await app(); await tap('Girasol')
+  for (let i = 0; i < 5; i++) await type('999999')
+  expect(text()).toContain('Espera'); await type('1357'); expect(text()).not.toContain('DENTRO')
+  await tap('Volver'); await tap('Girasol'); expect(text()).toContain('Espera')
+  await tap('Olvidé mi clave'); await tap('Confirmar con Google')
+  await fill('2468', '2468'); await tap('Guardar y entrar'); expect(text()).toContain('DENTRO-s')
+  expect(s.waitLeft('s')).toBe(0)
+})
+it('app: the keypad comes back by itself when the wait ends', async () => {
+  await give('s', '1357'); store.setDoc('intentos', { s: { n: 5, at: Date.now() - 29e3 } })
+  await app(); await tap('Girasol'); expect(text()).toContain('Espera 1 s')
+  await vi.waitFor(async () => { await settle(); expect(text()).toContain('Escribe tu clave') }, 4000)
+  await type('1357'); expect(text()).toContain('DENTRO-s')
+})
+it('app: «Cambiar clave» says how long to wait', async () => {
+  await give('j', '1357'); await fail('j', 5)
+  const { CambiarClave } = await import('../src/screens/Clave')
+  const el = document.body.appendChild(document.createElement('div')); root = createRoot(el)
+  act(() => root!.render(createElement(CambiarClave, { who: 'j', onClose() {} }))); await settle()
+  await fill('1357', '2468', '2468')
+  expect(text()).toContain('Espera'); expect([...document.querySelectorAll('button')].find(b => b.textContent === 'Guardar')!.disabled).toBe(true)
 })

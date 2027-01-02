@@ -1,7 +1,7 @@
 import { act, createElement, type ComponentType } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { canDelete, list, setDoc } from '../src/data/store'
+import { canDelete, canSetVis, list, setDoc } from '../src/data/store'
 import { EventSheet } from '../src/screens/agenda/EventSheet'
 import { HabitSheet } from '../src/screens/habits/HabitSheet'
 import { Biblioteca, Capsulas, Frases, Manada, Momentos, Musica, Ruleta, Salidas, Stickers } from '../src/screens/juntos/modules'
@@ -55,5 +55,30 @@ for (const [by, can] of [['j', true], ['s', false]] as const) {
     show(Stickers, { who: 'j' })
     act(() => { document.querySelector('.stickerboard img')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })) })
     expect(list('stickers')).toHaveLength(can ? 0 : 1)
+  })
+}
+
+/* ---------- quién lo ve ---------- */
+it('only the author sets who sees it; something new has no author yet', () => {
+  expect(canSetVis(undefined, 'j')).toBe(true); expect(canSetVis({ by: 'j' }, 'j')).toBe(true); expect(canSetVis({ by: 's' }, 'j')).toBe(false)
+})
+for (const [by, can] of [['j', true], ['s', false]] as const) {
+  const t = can ? 'the author changes who sees it' : 'the other person edits the rest without changing who sees it'
+  const write = (v: string) => act(() => {
+    const i = document.querySelector<HTMLInputElement>('input.field')!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  it(`event: ${t}`, () => {
+    const ev = { ...base(by), title: 'Prueba', date: '2026-01-01', kind: 'personal', rep: '', warn: 0 }
+    setDoc('c:events', [ev]); show(EventSheet, { who: 'j', date: ev.date, onClose() {}, ev })
+    write('Otro'); tap('Solo yo'); tap('Guardar')
+    expect(list<any>('events')[0]).toMatchObject({ title: 'Otro', by, vis: can ? 'privado' : 'juntos' })
+  })
+  it(`team habit: ${t}`, () => {
+    const habit = { ...base(by), name: 'Prueba', cat: 'fe', pts: 1, days: [0], team: true }
+    setDoc('c:habits', [habit]); show(HabitSheet, { who: 'j', onClose() {}, habit })
+    const sw = (label: string) => [...document.querySelectorAll('label')].find(l => l.textContent!.includes(label))?.querySelector<HTMLInputElement>('.toggle')
+    write('Otro'); act(() => sw('De equipo')!.click()); act(() => sw('El otro lo ve')?.click()); tap('Guardar')
+    expect(list<any>('habits')[0]).toMatchObject({ name: 'Otro', team: !can, vis: can ? 'privado' : 'juntos' })
   })
 }

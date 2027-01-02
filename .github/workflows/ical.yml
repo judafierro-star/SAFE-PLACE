@@ -5,7 +5,8 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
-concurrency: { group: ical, cancel-in-progress: false }
+# Un solo grupo con deploy.yml: los dos publican el sitio. Van en fila, sin cancelar ni saltarse ninguno.
+concurrency: { group: hosting, queue: max, cancel-in-progress: false }
 jobs:
   ical:
     runs-on: ubuntu-latest

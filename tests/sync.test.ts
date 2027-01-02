@@ -68,3 +68,40 @@ it('importing never sends what the cloud would refuse about the other person', (
   expect(h.sets).toEqual([]); expect(h.dels).toEqual([])
   expect(ids()).toEqual(['local', 'suyo'])
 })
+
+/* ---------- la clave creada antes de conectar la cuenta ---------- */
+const JUANDA = 'ifIxg50o4aMvbx2t22sFUEW0cVT2', SAIMAR = '9qMWj6I6iIU2mjA23A9OsdzqiYd2'
+const pins = () => Object.fromEntries(Object.entries(store.getDoc<any>('profiles', {})).map(([w, p]: any) => [w, p.pinHash]))
+const sentPins = () => h.sets.filter(x => x[0] === 'docs/profiles').flatMap(x => Object.entries(x[1].v).filter(([, p]: any) => 'pinHash' in p).map(([w, p]: any) => [w, p.pinHash]))
+const cloud = (v: any, fromCache = false) => h.subs.filter(x => x.ref === 'docs/profiles').at(-1)!.cb({ data: () => v && { v }, metadata: { fromCache } })
+const connect = (uid: string, local: any) => {
+  h.auth(null); store.setDoc('profiles', local); h.subs = []; h.sets = []; h.auth({ uid })
+}
+const P = (w: string, pinHash?: string) => ({ who: w, name: w, ...(pinHash ? { pinHash } : {}) })
+
+it('PIN: the cloud has none, so the one made here stays and goes up once', () => {
+  connect(JUANDA, { j: P('j', 'L') })
+  cloud({ j: P('j') }); expect(pins()).toEqual({ j: 'L' }); expect(sentPins()).toEqual([['j', 'L']])
+  cloud({ j: P('j', 'L') }); expect(sentPins()).toHaveLength(1)
+})
+it('PIN: the cloud already has one, so that one wins', () => {
+  connect(JUANDA, { j: P('j', 'L') })
+  cloud({ j: P('j', 'C') }); expect(pins()).toEqual({ j: 'C' }); expect(sentPins()).toEqual([])
+})
+it('PIN: only for the owner of the account, and Maestro with the admin one', () => {
+  const all = { j: P('j', 'J'), s: P('s', 'S'), m: P('m', 'M') }
+  connect(JUANDA, all); cloud({ j: P('j'), s: P('s'), m: P('m') })
+  expect(pins()).toEqual({ j: 'J', s: undefined, m: 'M' }); expect(sentPins()).toEqual([['j', 'J'], ['m', 'M']])
+  connect(SAIMAR, all); cloud(undefined) // ni siquiera hay perfiles en la nube
+  expect(pins()).toEqual({ j: undefined, s: 'S', m: undefined }); expect(sentPins()).toEqual([['s', 'S']])
+})
+it('PIN: with only the saved copy nothing goes up until the server confirms', () => {
+  connect(JUANDA, { j: P('j', 'L') })
+  cloud({ j: P('j') }, true); expect(pins()).toEqual({ j: 'L' })
+  store.setDoc('profiles', { j: { ...P('j', 'L'), name: 'nuevo' } }); expect(sentPins()).toEqual([])
+  cloud({ j: P('j', 'C') }); expect(pins()).toEqual({ j: 'C' }); expect(sentPins()).toEqual([])
+})
+it('PIN: once settled, one removed in the cloud is removed here', () => {
+  connect(JUANDA, { j: P('j', 'L') }); cloud({ j: P('j', 'L') }); cloud({ j: P('j') })
+  expect(pins()).toEqual({ j: undefined }); expect(sentPins()).toEqual([])
+})

@@ -66,6 +66,59 @@ export async function checkPin(who: Who, pin: string) {
   return profilesNow()[who].pinHash === h
 }
 
+/* ---------- espera tras varias claves incorrectas ---------- */
+/** Fallos seguidos por perfil. Vive solo en este teléfono y aguanta cerrar la app; acertar lo borra. */
+const INTENTOS = 'intentos'
+type Intentos = Partial<Record<Who, { n: number; at: number }>>
+const SIN_FALLOS: Intentos = {}
+const ESPERAS = [30, 60, 120, 300, 900] // segundos: quinto fallo, sexto… y de ahí en adelante el tope
+const fallos = (who: Who) => {
+  const f = getDoc<Intentos>(INTENTOS, SIN_FALLOS)?.[who]
+  return { n: Number(f?.n) || 0, at: Number(f?.at) || 0 }
+}
+const anotar = (who: Who, n: number) => setDoc<Intentos>(INTENTOS, { ...getDoc<Intentos>(INTENTOS, SIN_FALLOS), [who]: { n, at: Date.now() } })
+const olvidarFallos = (who: Who) => { tecleo = null; if (fallos(who).n) anotar(who, 0) }
+
+/** Milisegundos que faltan para poder probar otra clave de ese perfil. */
+export function waitLeft(who: Who): number {
+  const { n, at } = fallos(who)
+  if (n < 5) return 0
+  return Math.max(0, Math.min(at, Date.now()) + ESPERAS[Math.min(n - 5, ESPERAS.length - 1)] * 1000 - Date.now())
+}
+
+/** Si atrasaron el reloj del teléfono, la espera empieza de nuevo: ni se salta ni se vuelve eterna. */
+const ajustarReloj = (who: Who) => { const { n, at } = fallos(who); if (Date.now() < at) anotar(who, n) }
+
+/** La espera en pantalla: se actualiza cada segundo y cuando cambian los fallos. */
+export function useWait(who: Who): number {
+  const f = useDoc<Intentos>(INTENTOS, SIN_FALLOS)
+  const [left, setLeft] = useState(() => waitLeft(who))
+  useEffect(() => {
+    const tick = () => { ajustarReloj(who); const l = waitLeft(who); setLeft(l); if (!l) clearInterval(t) }
+    const t = setInterval(tick, 1000)
+    tick()
+    return () => clearInterval(t)
+  }, [who, f])
+  return left
+}
+
+/**
+ * Última clave probada en el teclado. El teclado prueba desde el cuarto número: seguir escribiendo la misma
+ * clave es el mismo intento; borrar y probar otro número ya es uno nuevo.
+ */
+let tecleo: { who: Who; pin: string } | null = null
+/** Anota el fallo antes de revisar (así cerrar la app a la mitad no lo borra). Falso: toca esperar. */
+function intento(who: Who, pin?: string): boolean {
+  const sigue = !!pin && tecleo?.who === who && pin.length > tecleo.pin.length && pin.startsWith(tecleo.pin)
+  if (!sigue) {
+    ajustarReloj(who)
+    if (waitLeft(who)) return false
+    anotar(who, fallos(who).n + 1)
+  }
+  tecleo = pin ? { who, pin } : null
+  return true
+}
+
 /** Qué falta para poner una clave nueva: nada, confirmar con Google, o que el teléfono tenga la cuenta que administra. */
 export function needsFor(who: Who, account: Cuenta, hasPin: boolean): 'nada' | 'google' | 'cuenta' {
   if (who === 'm') return account === 'j' ? 'google' : 'cuenta'
@@ -91,7 +144,8 @@ const savePin = (who: Who, pinHash: string) =>
 
 /** Entra a un perfil o a Maestro. Maestro exige además la cuenta que administra. */
 export async function enter(who: Who, pin: string): Promise<boolean> {
-  if (!(await checkPin(who, pin))) return false
+  if (!validPin(pin) || !intento(who, pin) || !(await checkPin(who, pin))) return false
+  olvidarFallos(who)
   if (who === 'm' && (await (await cloud()).phoneAccount()) !== 'j') return false
   open(who)
   return true
@@ -107,6 +161,7 @@ export async function newPin(who: Who, pin: string) {
   if (need === 'cuenta') throw new Error('Este teléfono no tiene la cuenta que administra')
   if (need === 'google' && !ok) throw new Error('Confirma primero con Google')
   granted = null
+  olvidarFallos(who)
   savePin(who, pinHash)
   open(who)
 }
@@ -114,8 +169,10 @@ export async function newPin(who: Who, pin: string) {
 /** Cambia la clave propia: hay que saber la actual. */
 export async function changePin(who: Who, current: string, next: string): Promise<boolean> {
   if (!validPin(next)) throw new Error('La clave lleva de 4 a 6 números')
+  if (!intento(who)) return false
   const pinHash = await hashPin(who, next)
   if (!(await checkPin(who, current))) return false
+  olvidarFallos(who)
   savePin(who, pinHash)
   return true
 }

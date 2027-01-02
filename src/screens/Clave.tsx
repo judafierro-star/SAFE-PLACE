@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { changePin, confirmOwner, dropGrant, enter, needsFor, newPin, prepareConfirm, useAccount, useProfiles, validPin } from '../auth/session'
+import { changePin, confirmOwner, dropGrant, enter, needsFor, newPin, prepareConfirm, useAccount, useProfiles, useWait, validPin } from '../auth/session'
 import type { Who } from '../data/types'
 import { IcLock } from '../ui/icons'
 import { Sheet, toast } from '../ui/kit'
@@ -88,9 +88,14 @@ function Campo({ label, value, onChange }: { label: string; value: string; onCha
   return <label className="row"><span className="grow">{label}</span><input className="field" inputMode="numeric" type="password" autoComplete="off" maxLength={6} placeholder="4 a 6 números" value={value} onChange={e => onChange(e.target.value.replace(/\D/g, ''))} /></label>
 }
 
+/** «30 s», «2 min»… */
+const falta = (ms: number) => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}` }
+
 function PinPad({ who, name, onBack, onForgot }: { who: Who; name: string; onBack: () => void; onForgot: () => void }) {
   const [pin, setPin] = useState('')
   const [err, setErr] = useState(false)
+  const left = useWait(who)
+  const espera = left > 0 && pin.length < 4 // con cuatro números o más se deja terminar la clave que ya empezó
   const press = async (d: string) => {
     const next = (pin + d).slice(0, 6)
     setErr(false); setPin(next)
@@ -101,13 +106,13 @@ function PinPad({ who, name, onBack, onForgot }: { who: Who; name: string; onBac
     <main className="chooser">
       <IcLock width={34} height={34} />
       <h1 style={{ fontSize: 22, fontWeight: 600, margin: '14px 0 4px' }}>Clave de {name}</h1>
-      <p className="subtitle" role="status">{err ? 'Clave incorrecta' : 'Escribe tu clave'}</p>
+      <p className="subtitle" role="status">{espera ? `Varias claves incorrectas. Espera ${falta(left)}` : err ? 'Clave incorrecta' : 'Escribe tu clave'}</p>
       <div className="dots" aria-hidden>{[0, 1, 2, 3, 4, 5].map(i => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
       <div className="pad">
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} onClick={() => press(d)}>{d}</button>)}
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} disabled={espera} onClick={() => press(d)}>{d}</button>)}
         <button className="btn plain" onClick={onBack}>Volver</button>
-        <button onClick={() => press('0')}>0</button>
-        <button className="btn plain" onClick={() => setPin(pin.slice(0, -1))} aria-label="Borrar">⌫</button>
+        <button disabled={espera} onClick={() => press('0')}>0</button>
+        <button className="btn plain" onClick={() => setPin(left > 0 ? '' : pin.slice(0, -1))} aria-label="Borrar">⌫</button>
       </div>
       <button className="btn plain" style={{ marginTop: 20 }} onClick={onForgot}>Olvidé mi clave</button>
     </main>
@@ -118,7 +123,8 @@ function PinPad({ who, name, onBack, onForgot }: { who: Who; name: string; onBac
 export function CambiarClave({ who, onClose }: { who: Who; onClose: () => void }) {
   const [cur, setCur] = useState(''), [a, setA] = useState(''), [b, setB] = useState('')
   const [bad, setBad] = useState(false)
-  const ok = validPin(cur) && validPin(a) && a === b
+  const left = useWait(who)
+  const ok = validPin(cur) && validPin(a) && a === b && !left
   const save = async () => {
     if (await changePin(who, cur, a)) { toast('Clave guardada'); onClose() }
     else { setBad(true); setCur('') }
@@ -130,7 +136,8 @@ export function CambiarClave({ who, onClose }: { who: Who; onClose: () => void }
         <Campo label="Nueva clave" value={a} onChange={setA} />
         <Campo label="Repetir" value={b} onChange={setB} />
       </div>
-      {bad && <p className="section-f" role="status" style={{ color: 'var(--red)' }}>La clave actual no es correcta</p>}
+      {left > 0 ? <p className="section-f" role="status" style={{ color: 'var(--red)' }}>Varias claves incorrectas. Espera {falta(left)}</p>
+        : bad && <p className="section-f" role="status" style={{ color: 'var(--red)' }}>La clave actual no es correcta</p>}
       {b.length >= 4 && a !== b && <p className="section-f" style={{ color: 'var(--red)' }}>Las claves no coinciden</p>}
       <p className="section-f">¿La olvidaste? Sal del perfil y toca «Olvidé mi clave».</p>
     </Sheet>

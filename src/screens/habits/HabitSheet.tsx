@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { add, canDelete, remove, update } from '../../data/store'
+import { add, canDelete, canSetVis, remove, update } from '../../data/store'
 import type { Person, Visibility } from '../../data/types'
 import { DAY_LETTERS, today } from '../../logic/dates'
 import { CATS, nextOrder, type Cat, type Habit } from '../../logic/habits'
@@ -19,11 +19,12 @@ export function HabitSheet({ who, habit, onClose }: { who: Person; habit?: Habit
   const [h, setH] = useState<Partial<Habit>>(habit ?? { name: '', cat: 'fe', pts: 2, days: [0, 1, 2, 3, 4, 5, 6], team: false })
   const [vis, setVis] = useState<Visibility>(habit?.vis ?? 'compartido')
   const set = (p: Partial<Habit>) => setH({ ...h, ...p })
+  const setsVis = canSetVis(habit, who)
   const ok = !!h.name?.trim() && (h.days?.length ?? 0) > 0 && (!h.goal || h.goal.n > 0)
 
   const save = () => {
     const data = { name: h.name!.trim(), cat: h.cat as Cat, pts: h.pts!, days: [...h.days!].sort(), team: !!h.team, remindAt: h.remindAt || undefined, goal: h.goal }
-    if (habit) update<Habit>('habits', habit.id, { ...data, vis })
+    if (habit) update<Habit>('habits', habit.id, setsVis ? { ...data, vis } : data)
     else add<Habit>('habits', { ...data, order: nextOrder(), start: today() }, who, h.team ? 'juntos' : vis)
     toast(habit ? 'Hábito actualizado' : 'Hábito creado'); onClose()
   }
@@ -69,11 +70,11 @@ export function HabitSheet({ who, habit, onClose }: { who: Person; habit?: Habit
             <input className="field" style={{ textAlign: 'left' }} value={h.goal.unit} onChange={e => set({ goal: { ...h.goal!, unit: e.target.value } })} aria-label="Unidad" placeholder="unidad" />
           </div>
         )}
-        <label className="row"><span className="grow">De equipo<span className="sub">Suma solo si los dos lo cumplen</span></span>
-          <input type="checkbox" className="toggle" checked={!!h.team} onChange={e => set({ team: e.target.checked })} /></label>
+        <label className="row"><span className="grow">De equipo<span className="sub">Suma solo si los dos lo cumplen{!setsVis && '. Solo lo cambia quien lo creó'}</span></span>
+          <input type="checkbox" className="toggle" checked={!!h.team} disabled={!setsVis} onChange={e => set({ team: e.target.checked })} /></label>
         {!h.team && (
           <label className="row"><span className="grow">El otro lo ve</span>
-            <input type="checkbox" className="toggle" checked={vis !== 'privado'} onChange={e => setVis(e.target.checked ? 'compartido' : 'privado')} /></label>
+            <input type="checkbox" className="toggle" checked={vis !== 'privado'} disabled={!setsVis} onChange={e => setVis(e.target.checked ? 'compartido' : 'privado')} /></label>
         )}
       </div>
       <p className="section-f">{h.goal ? 'Si queda a medias suma puntos proporcionales; la racha cuenta solo al llegar a la meta.' : 'La notificación a la hora del recordatorio llega cuando se instale la app (Parte 8).'}</p>

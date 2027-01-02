@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { add, canDelete, remove, update } from '../../data/store'
+import { add, canDelete, canSetVis, remove, update } from '../../data/store'
 import type { Person, Visibility } from '../../data/types'
 import { KINDS, REPEATS, WARNS, downloadICS, type Ev, type Kind, type Repeat } from '../../logic/agenda'
 import { Sheet, toast } from '../../ui/kit'
@@ -9,11 +9,12 @@ export function EventSheet({ who, ev, date, onClose }: { who: Person; ev?: Ev; d
   const [vis, setVis] = useState<Visibility>(ev?.vis ?? 'compartido')
   const set = (p: Partial<Ev>) => setE({ ...e, ...p })
   const mine = !ev || ev.by === who || ev.vis === 'juntos'
+  const setsVis = canSetVis(ev, who)
   const ok = !!e.title?.trim() && !!e.date
 
   const save = () => {
     const data = { title: e.title!.trim(), date: e.date!, time: e.time || undefined, end: e.end || undefined, place: e.place?.trim() || undefined, notes: e.notes?.trim() || undefined, kind: e.kind as Kind, rep: e.rep as Repeat, warn: e.warn ?? 0 }
-    if (ev) update<Ev>('events', ev.id, { ...data, vis })
+    if (ev) update<Ev>('events', ev.id, setsVis ? { ...data, vis } : data)
     else add<Ev>('events', data, who, vis)
     toast(ev ? 'Evento actualizado' : 'Evento creado'); onClose()
   }
@@ -54,10 +55,10 @@ export function EventSheet({ who, ev, date, onClose }: { who: Person; ev?: Ev; d
         <h3 className="section-h">Quién lo ve</h3>
         <div className="segmented" role="group" aria-label="Visibilidad">
           {([['privado', 'Solo yo'], ['compartido', 'Los dos'], ['juntos', 'Es de los dos']] as [Visibility, string][]).map(([v, l]) => (
-            <button key={v} type="button" aria-pressed={vis === v} onClick={() => setVis(v)}>{l}</button>
+            <button key={v} type="button" aria-pressed={vis === v} disabled={!setsVis} onClick={() => setVis(v)}>{l}</button>
           ))}
         </div>
-        <p className="section-f">"Es de los dos": ambos pueden editarlo.</p>
+        <p className="section-f">"Es de los dos": ambos pueden editarlo.{!setsVis && ' Quién lo ve solo lo cambia quien lo creó.'}</p>
 
         <h3 className="section-h">Notas</h3>
         <div className="group"><textarea className="field" style={{ padding: 14, minHeight: 80, resize: 'none' }} value={e.notes ?? ''} onChange={x => set({ notes: x.target.value })} /></div>
