@@ -9,7 +9,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { applyRemote, dropPending, readRaw, setRemoteHook } from '../data/store'
 import type { Base, Person } from '../data/types'
 import { auth, fbApp } from './app'
-import { conectarFotos, notarCambios, pasada } from '../data/fotos'
+import { conectarFotos, notarCambios, pasada, reintentarFallidas } from '../data/fotos'
 import { nubeFotos } from './fotos'
 
 export const UIDS: Record<string, Person> = {
@@ -57,8 +57,9 @@ function start(me: Person) {
   conectarFotos(nubeFotos, me, COLS)
   let espera = 0
   const moverFotos = () => { clearTimeout(espera); espera = window.setTimeout(() => { if (current === me && uploaded) void pasada() }, 1500) }
-  window.addEventListener('online', moverFotos)
-  stops.push(() => { clearTimeout(espera); window.removeEventListener('online', moverFotos); conectarFotos(null) })
+  const alVolver = () => { reintentarFallidas(); moverFotos() }
+  window.addEventListener('online', alVolver)
+  stops.push(() => { clearTimeout(espera); window.removeEventListener('online', alVolver); conectarFotos(null) })
 
   // Local -> nube
   setRemoteHook((key, value, prev) => {

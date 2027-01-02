@@ -15,6 +15,14 @@ console.log('Rules released:', rs.data.name)
 try {
   const st = await c.request({ url: B + P + '/rulesets', method: 'POST', data: { source: { files: [{ name: 'storage.rules', content: readFileSync('storage.rules', 'utf8') }] } } })
   const sn = `${P}/releases/firebase.storage/${credentials.project_id}.firebasestorage.app`
-  await c.request({ url: B + sn, method: 'PATCH', data: { release: { name: sn, rulesetName: st.data.name } } })
+  try { await c.request({ url: B + sn, method: 'PATCH', data: { release: { name: sn, rulesetName: st.data.name } } }) }
+  catch (e) {
+    if (e.response?.status !== 404) throw e
+    await c.request({ url: B + P + '/releases', method: 'POST', data: { name: sn, rulesetName: st.data.name } })
+  }
   console.log('Storage rules released:', st.data.name)
-} catch (e) { console.log('::warning::No se publicaron las reglas de fotos (¿Storage sin activar?):', e.message) }
+} catch (e) {
+  console.log('::warning::No se publicaron las reglas de fotos (¿Storage sin activar?):', e.message)
+  // Con las fotos encendidas no se publica la app sin sus reglas.
+  if (/FOTOS_NUBE: boolean = true/.test(readFileSync('src/logic/fotos.ts', 'utf8'))) process.exit(1)
+}

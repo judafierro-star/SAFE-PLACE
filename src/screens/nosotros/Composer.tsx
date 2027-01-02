@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { subirFoto } from '../../data/fotos'
 import { add, update } from '../../data/store'
 import type { Person } from '../../data/types'
@@ -25,6 +25,8 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
   const file = useRef<HTMLInputElement>(null)
   const set = (x: Partial<Post>) => setP({ ...p, ...x })
   const [saving, setSaving] = useState(false)
+  const busy = useRef(false), open = useRef(true)
+  useEffect(() => { open.current = true; return () => { open.current = false } }, [])
   const ok = !saving && (p.kind === 'foto' ? !!p.img : !!p.text?.trim())
 
   const pick = async (f?: File) => {
@@ -34,10 +36,12 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
   const save = async () => {
     const data = { kind: p.kind!, text: p.text?.trim() ?? '', img: p.img, place: p.place?.trim() || undefined, color: p.color, until: surprise ? p.until || addDays(today(), 1) : undefined, st: p.kind === 'reto' ? (p.st ?? 'propuesto') : undefined }
     // Una sorpresa con foto se sube antes de guardar: así el otro teléfono no la recibe antes de la fecha.
-    if (FOTOS_NUBE && data.until && esTexto(data.img) && (await account())) {
-      setSaving(true)
-      try { data.img = await subirFoto(who, data.img, metaDe({ ...(edit ?? { id: '', by: who, vis: 'compartido', ts: 0, updated: 0 }), until: data.until })) }
-      catch { setSaving(false); return toast('Para guardar una sorpresa con foto necesitas internet') }
+    if (FOTOS_NUBE && data.until && esTexto(data.img)) {
+      if (busy.current) return
+      busy.current = true; setSaving(true)
+      try { if (await account()) data.img = await subirFoto(who, data.img, metaDe({ ...(edit ?? { id: '', by: who, vis: 'compartido', ts: 0, updated: 0 }), until: data.until })) }
+      catch { busy.current = false; setSaving(false); return toast('Para guardar una sorpresa con foto necesitas internet') }
+      if (!open.current) return // se canceló mientras subía (el archivo suelto no lo ve nadie más antes de la fecha)
     }
     if (edit) update<Post>('posts', edit.id, data)
     else add<Post>('posts', { ...data, rx: {}, replies: [], seen: {} }, who, 'compartido')
@@ -46,6 +50,7 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
 
   return (
     <Sheet title={edit ? 'Editar' : 'Nueva publicación'} onClose={onClose} action={<button className="btn plain" style={{ fontWeight: 600 }} disabled={!ok} onClick={save}>{edit ? 'Guardar' : 'Publicar'}</button>}>
+      <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div className="segmented" role="group" aria-label="Tipo">
         {KINDS.map(k => <button key={k.k} aria-pressed={p.kind === k.k} onClick={() => set({ kind: k.k })}>{k.label}</button>)}
       </div>
@@ -74,6 +79,7 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
           <input type="checkbox" className="toggle" checked={surprise} onChange={e => setSurprise(e.target.checked)} /></label>
         {surprise && <label className="row"><span className="grow">Se abre el</span><input className="field" type="date" min={addDays(today(), 1)} style={{ maxWidth: 160 }} value={p.until ?? addDays(today(), 1)} onChange={e => set({ until: e.target.value })} /></label>}
       </div>
+      </fieldset>
     </Sheet>
   )
 }

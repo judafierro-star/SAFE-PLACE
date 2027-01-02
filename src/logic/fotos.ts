@@ -20,7 +20,8 @@ export const rutaDe = (ref: string) => 'fotos/' + ref.slice('foto:'.length)
 
 export interface MetaFoto { vis: string; abre: string }
 /** `abre`: momento (ms) desde el que la otra persona puede ver una sorpresa; '0' si no lo es. */
-export function metaDe(item: Base & { until?: string }): MetaFoto {
-  const t = item.until ? Date.parse(item.until + 'T00:00:00-05:00') : NaN
+export function metaDe(item: Base & { until?: string; openOn?: string }): MetaFoto {
+  const dia = item.until || item.openOn // sorpresa del muro o cápsula del tiempo
+  const t = dia ? Date.parse(dia + 'T00:00:00-05:00') : NaN
   return { vis: item.vis, abre: String(Number.isFinite(t) ? t : 0) }
 }

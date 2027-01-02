@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { signOut, useProfiles } from '../auth/session'
-import { conFotos } from '../data/fotos'
+import { conFotos, recuperarFotos } from '../data/fotos'
 import { exportAll, getDoc, importAll, list, patchDoc, setDoc } from '../data/store'
 import { isOldExport, mergeDays, mergeList, planMigration } from '../logic/migrate'
 import { DEFAULT_PROFILES } from '../auth/session'
@@ -65,7 +65,7 @@ export function Mas({ who }: { who: Person }) {
         const n = Object.values(plan.counts).reduce((a, b) => a + b, 0)
         toast(`Traídos ${n} registros de Un mundo compartido`)
       } else {
-        const n = importAll(text, account)
+        const n = importAll(text, account) + await recuperarFotos(text)
         toast(n ? `Listo: entraron ${n} datos de la copia` : 'Ya tenías todo lo de la copia')
       }
     } catch (e) { toast((e as Error).message) }

@@ -29,13 +29,19 @@ type Archivo = { base64: string; contentType?: string; metadata?: Record<string,
 
 /** Archivos de las fotos (Storage). Si Storage aún no está activado no hay nada que copiar. */
 async function exportFotos(): Promise<Record<string, Archivo>> {
-  const bucket = getStorage().bucket(BUCKET)
-  if (!(await bucket.exists())[0]) { console.error('Storage sin activar: no hay fotos que respaldar aparte.'); return {} }
   const out: Record<string, Archivo> = {}
-  for (const f of (await bucket.getFiles({ prefix: 'fotos/' }))[0]) {
-    const [buf] = await f.download()
-    out[f.name] = { base64: buf.toString('base64'), contentType: f.metadata.contentType, metadata: f.metadata.metadata as Record<string, unknown> }
-  }
+  // Si algo de Storage falla, Firestore se respalda igual y la tarea termina en rojo.
+  const fallo = (e: any) => { console.error('Error al copiar fotos:', e?.message ?? e); process.exitCode = 1 }
+  try {
+    const bucket = getStorage().bucket(BUCKET)
+    if (!(await bucket.exists())[0]) { console.error('Storage sin activar: no hay fotos que respaldar aparte.'); return out }
+    for (const f of (await bucket.getFiles({ prefix: 'fotos/' }))[0]) {
+      try {
+        const [buf] = await f.download()
+        out[f.name] = { base64: buf.toString('base64'), contentType: f.metadata.contentType, metadata: f.metadata.metadata as Record<string, unknown> }
+      } catch (e) { fallo(e) }
+    }
+  } catch (e) { fallo(e) }
   return out
 }
 

@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { add, exportAll, list, remove, update } from '../src/data/store'
-import { conFotos, conectarFotos, notarCambios, pasada, type Nube } from '../src/data/fotos'
+import { ESPERA_BORRADO, conFotos, conectarFotos, notarCambios, pasada, recuperarFotos, reintentarFallidas, type Nube } from '../src/data/fotos'
 import { FOTOS_NUBE, esRef, metaDe } from '../src/logic/fotos'
 
 const FOTO = 'data:image/jpeg;base64,QUJD'
@@ -19,11 +19,14 @@ beforeEach(() => {
     bajar: async ref => { const a = archivos.get(ref); if (!a) throw new Error('no está'); return a.d },
     marcar: async (ref, m) => { Object.assign(archivos.get(ref)!, m) },
     borrar: async ref => { archivos.delete(ref) },
+    cambiar: async () => true,
   }
   conectarFotos(nube, 'j', ['posts', 'stickers'], true)
 })
 
 describe('fotos en la nube', () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+
   it('llega apagado en la primera publicación', () => { expect(FOTOS_NUBE).toBe(false) })
 
   it('apagado no mueve nada', async () => {
@@ -46,6 +49,7 @@ describe('fotos en la nube', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     await pasada()
     expect(post(p.id).img).toBe(FOTO)
+    reintentarFallidas()
     nube.subir = async () => {}; nube.bajar = async () => 'data:image/jpeg;base64,QQ=='
     await pasada()
     expect(post(p.id).img).toBe(FOTO)
@@ -69,6 +73,9 @@ describe('fotos en la nube', () => {
     remove('posts', p.id)
     notarCambios('posts', list('posts'), antes, 'j')
     await pasada()
+    expect(archivos.has(img!)).toBe(true) // todavía no: pasa un mes
+    vi.useFakeTimers({ now: Date.now() + ESPERA_BORRADO + 1000, toFake: ['Date'] })
+    await pasada()
     expect(archivos.has(img!)).toBe(false)
     expect(archivos.has(sticker!)).toBe(true)
   })
@@ -81,6 +88,29 @@ describe('fotos en la nube', () => {
     notarCambios('posts', list('posts'), antes, 'j')
     await pasada()
     expect(archivos.get(post(p.id).img!)!.vis).toBe('privado')
+  })
+
+  it('si en la nube el registro ya cambió, no lo pisa', async () => {
+    const p = nuevo()
+    nube.cambiar = async () => false
+    await pasada()
+    expect(post(p.id).img).toBe(FOTO)
+    expect(archivos.size).toBe(0)
+  })
+
+  it('una cápsula también queda sellada', () => {
+    const m = metaDe({ id: 'a', by: 'j', vis: 'juntos', ts: 0, updated: 0, openOn: '2027-03-01' })
+    expect(m.abre).toBe(String(Date.UTC(2027, 2, 1, 5)))
+  })
+
+  it('importar recupera una foto cuyo archivo se perdió', async () => {
+    const p = nuevo()
+    const copia = exportAll()
+    await pasada()
+    archivos.clear()
+    nube.bajar = async () => { throw { code: 'storage/object-not-found' } }
+    expect(await recuperarFotos(copia)).toBe(1)
+    expect(post(p.id).img).toBe(FOTO)
   })
 
   it('una sorpresa queda sellada hasta la medianoche de Colombia', () => {

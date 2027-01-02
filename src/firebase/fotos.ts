@@ -1,4 +1,5 @@
 /** Firebase Storage. Se carga solo cuando hace falta una foto. Nunca usa enlaces públicos. */
+import { doc, getFirestore, runTransaction } from 'firebase/firestore'
 import type { Nube } from '../data/fotos'
 import { rutaDe } from '../logic/fotos'
 import { fbApp } from './app'
@@ -25,4 +26,12 @@ export const nubeFotos: Nube = {
   async bajar(ref) { const { s, en } = await sdk(); return aTexto(await s.getBlob(en(ref))) },
   async marcar(ref, meta) { const { s, en } = await sdk(); await s.updateMetadata(en(ref), { customMetadata: { ...meta } }) },
   async borrar(ref) { const { s, en } = await sdk(); await s.deleteObject(en(ref)) },
+  cambiar(col, id, campo, antes, ref, updated) {
+    const d = getFirestore(fbApp), registro = doc(d, 'items', `${col}~${id}`)
+    return runTransaction(d, async t => {
+      if ((await t.get(registro)).data()?.data?.[campo] !== antes) return false
+      t.update(registro, { [`data.${campo}`]: ref, 'data.updated': updated })
+      return true
+    })
+  },
 }

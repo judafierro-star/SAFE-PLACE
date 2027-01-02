@@ -9,6 +9,8 @@ import { usePosts, type Post } from '../../logic/posts'
 import { Section, toast } from '../../ui/kit'
 import { readPhoto } from '../../ui/photo'
 import { Foto } from '../../ui/Foto'
+import { subirFoto } from '../../data/fotos'
+import { FOTOS_NUBE, esTexto, metaDe } from '../../logic/fotos'
 import { FormSheet, type Field } from './Form'
 
 type P = { who: Person }
@@ -160,6 +162,7 @@ export function Capsulas({ who }: P) {
   const items = useList<Capsule>('capsules'), names = useProfiles()
   const [open, setOpen] = useState<Capsule | null>(null)
   const [nw, setNw] = useState(false)
+  const [draft, setDraft] = useState<object>() // lo escrito, si la foto no pudo subir
   const t = today()
   const fields: Field[] = [{ k: 'title', label: 'Título', type: 'text', req: true, ph: 'Para nuestro aniversario' }, { k: 'openOn', label: 'Se abre el', type: 'date', req: true }, { k: 'text', label: 'Mensaje', type: 'area', req: true, ph: 'Querido nosotros del futuro…' }, { k: 'img', label: 'Agregar foto', type: 'img' }]
   const sorted = [...items].sort((a, b) => a.openOn.localeCompare(b.openOn))
@@ -181,8 +184,17 @@ export function Capsulas({ who }: P) {
         })}
         <button className="capsule add" onClick={() => setNw(true)}><span className="cap-ic">＋</span><b>Nueva cápsula</b></button>
       </div>
-      {nw && <FormSheet title="Nueva cápsula" saveLabel="Sellar" fields={fields} initial={{ openOn: addDays(t, 365) }} onClose={() => setNw(false)}
-        onSave={v => { if (v.openOn <= t) return toast('Elige una fecha futura'); add<Capsule>('capsules', v as any, who, 'juntos'); toast('Cápsula sellada 🔒') }} />}
+      {nw && <FormSheet title="Nueva cápsula" saveLabel="Sellar" fields={fields} initial={draft ?? { openOn: addDays(t, 365) }} onClose={() => setNw(false)}
+        onSave={async v => {
+          if (v.openOn <= t) return toast('Elige una fecha futura')
+          // La foto se sube antes de guardar: así el otro teléfono no la recibe antes de la fecha.
+          if (FOTOS_NUBE && esTexto(v.img) && (await import('../../firebase/app')).auth.currentUser) {
+            toast('Subiendo la foto…')
+            try { v.img = await subirFoto(who, v.img, metaDe({ id: '', by: who, vis: 'juntos', ts: 0, updated: 0, openOn: v.openOn })) }
+            catch { setDraft(v); setNw(true); return toast('Para sellar una cápsula con foto necesitas internet') }
+          }
+          add<Capsule>('capsules', v as any, who, 'juntos'); setDraft(undefined); toast('Cápsula sellada 🔒')
+        }} />}
       {open && (
         <div className="scrim" onClick={() => setOpen(null)} style={{ display: 'grid', placeItems: 'center', padding: 20 }}>
           <div className="card letter" onClick={e => e.stopPropagation()}>
