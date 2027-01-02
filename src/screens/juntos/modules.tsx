@@ -5,8 +5,9 @@ import type { Base, Person } from '../../data/types'
 import { addDays, fmt, parse, today } from '../../logic/dates'
 import { dayStatus, useChecks, useHabits } from '../../logic/habits'
 import { goodDaysTogether, missingText, treeInfo, TREE_NAMES, type TreeDoc } from '../../logic/tree'
-import { shrinkImage, usePosts, type Post } from '../../logic/posts'
+import { usePosts, type Post } from '../../logic/posts'
 import { Section, toast } from '../../ui/kit'
+import { readPhoto } from '../../ui/photo'
 import { FormSheet, type Field } from './Form'
 
 type P = { who: Person }
@@ -364,7 +365,10 @@ export function Stickers({ who }: P) {
     add<Post>('posts', { kind: 'mensaje', text: '', sticker: s.emoji ?? s.img, rx: {}, replies: [], seen: {} }, who, 'compartido')
     toast(`Sticker enviado a ${other}`)
   }
-  const create = async (f?: File) => { if (f) { add<Sticker>('stickers', { img: await shrinkImage(f, 256, 0.85) }, who, 'juntos'); toast('Sticker creado') } }
+  const create = async (f?: File) => {
+    const img = f && await readPhoto(f, 256, 0.85, 150_000) // el sticker se copia dentro de cada publicación
+    if (img) { add<Sticker>('stickers', { img }, who, 'juntos'); toast('Sticker creado') }
+  }
   return (
     <>
       <p className="subtitle">Toca un sticker para mandárselo a {other} en el muro. Pueden crear los suyos con fotos.</p>

@@ -65,15 +65,32 @@ export const doy = () => { const d = parse(today()); return Math.floor((d.getTim
 export const preguntaHoy = () => PREGUNTAS[doy() % PREGUNTAS.length]
 export const retoSemana = () => RETOS[Math.floor(doy() / 7) % RETOS.length]
 
-/** Reduce una foto a máx. 1280 px en JPEG para guardarla (en la Parte 7 irá a Storage). */
-export async function shrinkImage(file: File, max = 1280, q = 0.82): Promise<string> {
+/** Firestore rechaza documentos de más de 1 MB: la foto deja margen para el texto. */
+export const PHOTO_LIMIT = 850_000
+export const PHOTO_UNREADABLE = 'No pude leer esa foto. Prueba con otra.'
+export const PHOTO_TOO_BIG = 'Esa foto pesa demasiado. Prueba con otra.'
+
+/** Reduce una foto a JPEG de máx. `max` px; si pesa más de `limit`, baja calidad y medidas hasta que quepa. Si no puede, lanza un error con mensaje para la persona. */
+export async function shrinkImage(file: File, max = 1280, q = 0.82, limit = PHOTO_LIMIT): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
-    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url })
-    const s = Math.min(1, max / Math.max(img.width, img.height))
-    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * s), height: Math.round(img.height * s) })
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-    return c.toDataURL('image/jpeg', q)
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error(PHOTO_UNREADABLE)); i.src = url })
+    const long = Math.max(img.width, img.height)
+    if (!long) throw new Error(PHOTO_UNREADABLE)
+    const fit = Math.min(1, max / long)
+    const c = document.createElement('canvas')
+    for (const step of [1, 0.85, 0.7, 0.55, 0.4, 0.3]) {
+      c.width = Math.max(1, Math.round(img.width * fit * step)); c.height = Math.max(1, Math.round(img.height * fit * step))
+      const ctx = c.getContext('2d')
+      if (!ctx) throw new Error(PHOTO_UNREADABLE)
+      ctx.drawImage(img, 0, 0, c.width, c.height)
+      for (const quality of [q, ...[0.7, 0.6, 0.5].filter(x => x < q)]) {
+        const out = c.toDataURL('image/jpeg', quality)
+        if (!out.startsWith('data:image/')) throw new Error(PHOTO_UNREADABLE)
+        if (out.length <= limit) return out
+      }
+    }
+    throw new Error(PHOTO_TOO_BIG)
   } finally { URL.revokeObjectURL(url) }
 }
 export { getDoc }

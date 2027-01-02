@@ -3,7 +3,7 @@ import { useProfiles } from '../../auth/session'
 import { add, remove, update, useDoc, setDoc, getDoc, useList } from '../../data/store'
 import type { Base, Person, Visibility } from '../../data/types'
 import { fmt, today } from '../../logic/dates'
-import { shrinkImage } from '../../logic/posts'
+import { readPhoto } from '../../ui/photo'
 import { PALS, PIN_TAGS, STATUSES, TECHS, httpUrl, isHex, normHex, normStatus, pinterestUrl, progress, retoOfWeek, shoppingList, type Status, type Step } from '../../logic/taller'
 import { Section, Sheet, toast } from '../../ui/kit'
 import { TallerArt } from './TallerArt'
@@ -175,7 +175,7 @@ function CraftSheet({ who, initial, defaultStatus, onClose }: { who: Person; ini
       {v.img && <img src={v.img} alt="" style={{ width: '100%', maxHeight: 240, objectFit: 'cover', display: 'block' }} />}
       <button className="row" onClick={() => file.current?.click()}><span className="grow" style={{ color: 'var(--accent)' }}>📷 {v.img ? 'Cambiar foto' : 'Agregar foto'}</span></button>
       {v.img && <button className="row" onClick={() => set('img', undefined)}><span className="grow" style={{ color: 'var(--red)' }}>Quitar foto</span></button>}
-      <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) set('img', await shrinkImage(f, 900, 0.8)) }} />
+      <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; const img = f && await readPhoto(f, 900, 0.8); if (img) set('img', img) }} />
     </div>
     {initial && <button className="btn block danger" style={{ marginTop: 18 }} onClick={() => { if (confirm('¿Borrar?')) { remove('crafts', initial.id); onClose() } }}>Borrar</button>}
   </Sheet>
@@ -237,7 +237,7 @@ function PinSheet({ who, initial, onClose }: { who: Person; initial: Pin | null;
     <div className="group" style={{ marginTop: 14 }}>
       {v.img && imgOk && <img src={v.img} alt="" referrerPolicy="no-referrer" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', display: 'block' }} />}
       <button className="row" onClick={() => file.current?.click()}><span className="grow" style={{ color: 'var(--accent)' }}>📷 Subir imagen</span></button>
-      <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) set('img', await shrinkImage(f, 700, 0.75)) }} />
+      <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; const img = f && await readPhoto(f, 700, 0.75); if (img) set('img', img) }} />
     </div>
     {initial && <button className="btn block danger" style={{ marginTop: 18 }} onClick={() => { if (confirm('¿Borrar?')) { remove('pins', initial.id); onClose() } }}>Borrar</button>}
   </Sheet>
