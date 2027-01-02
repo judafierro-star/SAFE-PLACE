@@ -23,10 +23,11 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8 (por eso faltan esos números).
 - Sin comprobar: importar en un teléfono real con la cuenta conectada y cómo se ve el sobre cerrado.
 
 ## En curso (2027-01-02)
-- C, claves y Maestro (5): rama `claude/claves-y-maestro`. Empieza con un plan corto que el dueño debe aprobar.
+- C, claves y Maestro (5): rama `claude/claves-y-maestro`. Plan aprobado; también quita la huella de las claves de Exportar.
+- Fotos (7): rama `claude/fotos-pesadas`. Primero achicar y avisar; el aviso de memoria llena (`store.ts`) espera a que C esté en main.
+- Sección «Pendientes»: rama `claude/seccion-pendientes`. Plan aprobado: reúne Trabajo, Iglesia y Proyectos sin mover datos; el ajuste de `Maestro.tsx` espera a que C esté en main.
 
 ## Decidido, sin empezar
-- [Mejora · baja] Reunir Trabajo, Iglesia y Proyectos en una sola sección «Pendientes», con etiqueta para separarlas y sin perder lo guardado (`src/screens/vida/MiVida.tsx`, `modules.tsx`; revisar los nombres en Maestro). Mensajitos, Frases, Stickers y Ruleta se quedan igual. Plan corto antes. Listo cuando: lo que había en las tres se ve en la nueva.
 - [Soporte · media] `deploy.yml` no evita dos publicaciones a la vez y la más vieja podría quedar encima: agregar un grupo `concurrency`. Mientras tanto, publicar de a una.
 - [Mejora · baja] Calendario suscrito en el iPhone: se queda apagado por ahora. Para encenderlo faltan `ICAL_TOKEN_J` e `ICAL_TOKEN_S`, y que `ical.yml` publique en la dirección nueva.
 
