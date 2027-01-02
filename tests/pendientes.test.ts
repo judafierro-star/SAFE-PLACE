@@ -5,6 +5,8 @@ import { list, setDoc } from '../src/data/store'
 import { DEFAULT_SETTINGS } from '../src/data/settings'
 import { pendientesTodo, SECCIONES, seccionesVisibles } from '../src/logic/pendientes'
 import { Pendientes } from '../src/screens/vida/Pendientes'
+import { Maestro } from '../src/screens/Maestro'
+import { getDoc } from '../src/data/store'
 import { MiVida } from '../src/screens/vida/MiVida'
 
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
@@ -88,5 +90,30 @@ describe('Mi vida', () => {
     for (const [h, n] of [[['Trabajo'], 1], [[...SECCIONES], 0], [['Pendientes'], 0]] as const) {
       hide([...h]); show(MiVida, { who: 'j' }); expect(casillas()).toHaveLength(n)
     }
+  })
+})
+
+describe('Maestro', () => {
+  const ocultas = () => getDoc('settings', DEFAULT_SETTINGS).hide.j
+  /** El interruptor «Pendientes» del primer perfil (j). */
+  const interruptor = () => [...box.querySelectorAll('label')].find(l => l.textContent === 'Pendientes')!.querySelector('input')!
+  const tocar = () => act(() => interruptor().click())
+  it('muestra un solo interruptor en vez de las tres', () => {
+    show(Maestro, {})
+    expect([...box.querySelectorAll('label')].filter(l => /^(Trabajo|Iglesia|Proyectos)$/.test(l.textContent!))).toHaveLength(0)
+    expect(interruptor().checked).toBe(true); expect(text()).not.toContain('Mostrar todo')
+  })
+  it('apagar oculta la casilla; encender muestra las tres', () => {
+    show(Maestro, {}); tocar(); expect(ocultas()).toEqual(['Pendientes']); expect(interruptor().checked).toBe(false)
+    tocar(); expect(ocultas()).toEqual([])
+  })
+  it('con las tres ocultas se ve apagada y encenderla las borra', () => {
+    hide(['Muro', ...SECCIONES]); show(Maestro, {})
+    expect(interruptor().checked).toBe(false); tocar(); expect(ocultas()).toEqual(['Muro'])
+  })
+  it('con una oculta ofrece «Mostrar todo»', () => {
+    hide(['Muro', 'Iglesia']); show(Maestro, {})
+    expect(interruptor().checked).toBe(true); expect(text()).toContain('Oculto en Pendientes: Iglesia')
+    tap('Mostrar todo'); expect(ocultas()).toEqual(['Muro']); expect(text()).not.toContain('Mostrar todo')
   })
 })

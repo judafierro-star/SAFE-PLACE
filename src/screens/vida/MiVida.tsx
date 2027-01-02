@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import { useProfiles } from '../../auth/session'
 import { useSettings } from '../../data/settings'
 import type { Person } from '../../data/types'
-import { seccionesVisibles } from '../../logic/pendientes'
+import { pendientesApagada } from '../../logic/pendientes'
 import { useNav, type Page } from '../../ui/nav'
 import { PageHead } from '../../ui/PageHead'
 import { Section } from '../../ui/kit'
@@ -46,8 +46,8 @@ function Tiles({ mods, owner }: { mods: Mod[]; owner: Person }) {
 export function MiVida({ who }: { who: Person }) {
   const settings = useSettings(), profiles = useProfiles()
   const other: Person = who === 'j' ? 's' : 'j'
-  const visible = (p: Person) => VIDA[p].filter(m => !settings.hide[p]?.includes(m.name)
-    && (m.id !== 'pendientes' || seccionesVisibles(settings.hide[p]).length > 0))
+  const visible = (p: Person) => VIDA[p].filter(m =>
+    m.id === 'pendientes' ? !pendientesApagada(settings.hide[p]) : !settings.hide[p]?.includes(m.name))
   return <>
     <h1 className={'large-title' + (who === 's' ? ' hand' : '')}>Mi vida</h1>
     <p className="subtitle">Lo tuyo. Lo que marques como compartido lo puede seguir {profiles[other].name}.</p>

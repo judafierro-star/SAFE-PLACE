@@ -6,6 +6,16 @@ export type Seccion = typeof SECCIONES[number]
 
 export const seccionesVisibles = (ocultas: string[] = []) => SECCIONES.filter(s => !ocultas.includes(s))
 
+/** La casilla no sale si está oculta «Pendientes» o si lo están las tres. */
+export const pendientesApagada = (ocultas: string[] = []) => ocultas.includes('Pendientes') || !seccionesVisibles(ocultas).length
+
+/** Quita de lo oculto las tres secciones de antes y «Pendientes». */
+export const mostrarTodoPendientes = (ocultas: string[]) => ocultas.filter(x => x !== 'Pendientes' && !(SECCIONES as readonly string[]).includes(x))
+
+/** El interruptor de «Pendientes» en Maestro: encender muestra todo; apagar oculta la casilla. */
+export const cambiarPendientes = (ocultas: string[]) =>
+  pendientesApagada(ocultas) ? mostrarTodoPendientes(ocultas) : [...ocultas, 'Pendientes']
+
 type Tarea = Base & { area: string; due?: string; done?: boolean }
 type Proyecto = Base & { due?: string; status?: string }
 export type Pendiente<T, P> = { seccion: 'Trabajo' | 'Iglesia'; item: T } | { seccion: 'Proyectos'; item: P }
