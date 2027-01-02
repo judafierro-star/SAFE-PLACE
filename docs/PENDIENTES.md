@@ -13,6 +13,8 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso d
 [Soporte · baja] Menores: dos «Pregunta del día» distintas; hábitos privados visibles en «Lado a lado» si los dos perfiles usan el mismo teléfono; el marcador puede diferir entre teléfonos; un evento dañado deja la app en blanco; las reglas dejan reescribir lo compartido del otro.
 
 ## Encontrado al arreglar A, B, C y fotos
+- [Soporte · media] Un hábito privado que su autor marca «De equipo» al editarlo sigue privado y la otra persona no lo ve (`HabitSheet.tsx`; al crearlo sí queda bien). Listo cuando: al marcarlo queda «de los dos».
+- [Soporte · baja] Adelantar el reloj del teléfono salta la espera tras claves incorrectas: cada salto da un intento.
 - [Soporte · media] Probar en un iPhone real, con la app instalada, «Olvidé mi clave»: la ventana de Google podría bloquearse. Maestro ya funciona (lo confirmó el dueño el 2027-01-02). Listo cuando: se recupera una clave en el teléfono.
 - [Mejora · media] **Fotos en la nube**: primera publicación hecha el 2027-01-02 (apagadas, con el aviso de memoria llena). Faltan `BACKUP_KEY`, activar Storage y la segunda publicación; orden en `docs/FOTOS.md`. Sin comprobar: Storage real y teléfonos. Listo cuando: el álbum de los dos muestra las mismas fotos tras la mudanza.
 - [Soporte · alta] Antes de la segunda publicación: las reglas de fotos no se pudieron publicar (`The caller does not have permission`). Revisar tras activar Storage; puede faltar un permiso a la cuenta de servicio. Con las fotos encendidas la publicación se detiene si sigue igual.
@@ -26,6 +28,7 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso d
 - Sin comprobar: importar en un teléfono real con la cuenta conectada y cómo se ve el sobre cerrado; una foto de la cámara de un iPhone.
 
 ## En curso (2027-01-02)
+- Arreglos de claves y permisos: lista y revisada en `claude/arreglos-claves-permisos` (espera tras claves incorrectas, «Quién lo ve» solo del autor, clave creada antes de conectar Google, publicaciones en fila). Falta el sí del dueño para publicar; al salir, quitar esos cuatro de esta lista. Comprobar entonces que `deploy.yml` e `ical.yml` corran con el grupo `hosting`, y conectar Google en un teléfono con una clave creada antes.
 - Aviso de memoria llena: publicado con la primera publicación de fotos.
 
 ## Decidido, sin empezar
