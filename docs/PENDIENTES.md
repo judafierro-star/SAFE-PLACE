@@ -13,7 +13,7 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso d
 [Soporte · baja] Menores: dos «Pregunta del día» distintas; hábitos privados visibles en «Lado a lado» si los dos perfiles usan el mismo teléfono; el marcador puede diferir entre teléfonos; un evento dañado deja la app en blanco; las reglas dejan reescribir lo compartido del otro.
 
 ## Encontrado al arreglar A, B, C y fotos
-- [Soporte · alta] Probar en un iPhone real, con la app instalada: «Olvidé mi clave» y la entrada a Maestro. La ventana de Google podría bloquearse. Listo cuando: las dos funcionan.
+- [Soporte · media] Probar en un iPhone real, con la app instalada, «Olvidé mi clave»: la ventana de Google podría bloquearse. Maestro ya funciona (lo confirmó el dueño el 2027-01-02). Listo cuando: se recupera una clave en el teléfono.
 - [Mejora · media] **Fotos en la nube**: primera publicación hecha el 2027-01-02 (apagadas, con el aviso de memoria llena). Faltan `BACKUP_KEY`, activar Storage y la segunda publicación; orden en `docs/FOTOS.md`. Sin comprobar: Storage real y teléfonos. Listo cuando: el álbum de los dos muestra las mismas fotos tras la mudanza.
 - [Soporte · alta] Antes de la segunda publicación: las reglas de fotos no se pudieron publicar (`The caller does not have permission`). Revisar tras activar Storage; puede faltar un permiso a la cuenta de servicio. Con las fotos encendidas la publicación se detiene si sigue igual.
 - [Soporte · baja] El respaldo junta las fotos en un solo texto: con varios cientos de fotos hay que sacarlas a archivos aparte.
