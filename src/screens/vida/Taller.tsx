@@ -4,6 +4,8 @@ import { add, remove, update, useDoc, setDoc, getDoc, useList } from '../../data
 import type { Base, Person, Visibility } from '../../data/types'
 import { fmt, today } from '../../logic/dates'
 import { readPhoto } from '../../ui/photo'
+import { Foto } from '../../ui/Foto'
+import { esRef } from '../../logic/fotos'
 import { PALS, PIN_TAGS, STATUSES, TECHS, httpUrl, isHex, normHex, normStatus, pinterestUrl, progress, retoOfWeek, shoppingList, type Status, type Step } from '../../logic/taller'
 import { Section, Sheet, toast } from '../../ui/kit'
 import { TallerArt } from './TallerArt'
@@ -82,7 +84,7 @@ function Proyectos({ who, owner, ro }: P) {
         const names = (c.mats ?? []).map(id => mats.find(m => m.id === id)).filter(Boolean) as Material[]
         return <article key={c.id} className={'craft-card' + (gift ? ' gift' : '')}>
           <span className="tape" aria-hidden="true" />
-          {c.img && <img className="craft-img" src={c.img} alt="" />}
+          {c.img && <Foto className="craft-img" src={c.img} alt="" />}
           <button className="craft-main" disabled={ro} onClick={() => setEd(c)}>
             <b>{gift ? '🎁 ' : ''}{c.name}</b>
             <span className="sub">{[c.tech, c.for && `para ${c.for}`, c.due && `meta ${dshort(c.due)}`].filter(Boolean).join(' · ')}</span>
@@ -172,7 +174,7 @@ function CraftSheet({ who, initial, defaultStatus, onClose }: { who: Person; ini
       <div className="group"><textarea className="field" style={{ padding: 14, minHeight: 80, resize: 'none', textAlign: 'left' }} placeholder="Ideas, medidas, recordatorios…" value={v.note} onChange={e => set('note', e.target.value)} /></div>
     </Section>
     <div className="group" style={{ marginTop: 14 }}>
-      {v.img && <img src={v.img} alt="" style={{ width: '100%', maxHeight: 240, objectFit: 'cover', display: 'block' }} />}
+      {v.img && <Foto src={v.img} alt="" style={{ width: '100%', maxHeight: 240, objectFit: 'cover', display: 'block' }} />}
       <button className="row" onClick={() => file.current?.click()}><span className="grow" style={{ color: 'var(--accent)' }}>📷 {v.img ? 'Cambiar foto' : 'Agregar foto'}</span></button>
       {v.img && <button className="row" onClick={() => set('img', undefined)}><span className="grow" style={{ color: 'var(--red)' }}>Quitar foto</span></button>}
       <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; const img = f && await readPhoto(f, 900, 0.8); if (img) set('img', img) }} />
@@ -193,7 +195,7 @@ function Pins({ who, owner, ro }: P) {
     <div className="chips" style={{ marginBottom: 12 }}>{tags.map(t => <button key={t} className="chip" aria-pressed={tag === t} onClick={() => setTag(t)}>{t}</button>)}</div>
     <div className="masonry">
       {shown.map(p => <figure key={p.id} className="pin">
-        {p.img && <img src={p.img} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+        {p.img && <Foto src={p.img} alt="" loading="lazy" referrerPolicy="no-referrer" />}
         <figcaption>
           <b>{p.title}</b>
           {p.note && <span className="sub">{p.note}</span>}
@@ -214,7 +216,7 @@ function PinSheet({ who, initial, onClose }: { who: Person; initial: Pin | null;
   const file = useRef<HTMLInputElement>(null)
   const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => setV(s => ({ ...s, [k]: x }))
   const pin = pinterestUrl(v.url)
-  const imgOk = !v.img || v.img.startsWith('data:image/') || !!httpUrl(v.img)
+  const imgOk = !v.img || v.img.startsWith('data:image/') || esRef(v.img) || !!httpUrl(v.img)
   const save = () => {
     if (!pin) return toast('Usa un enlace de Pinterest (https://pinterest.com/… o pin.it/…)')
     if (!imgOk) return toast('La imagen debe ser un enlace https o una foto subida')
@@ -229,13 +231,13 @@ function PinSheet({ who, initial, onClose }: { who: Person; initial: Pin | null;
       <label className="row"><span className="grow">Enlace</span><input className="field" inputMode="url" placeholder="https://pin.it/…" value={v.url} onChange={e => set('url', e.target.value)} /></label>
       <label className="row"><span className="grow">Título</span><input className="field" value={v.title} onChange={e => set('title', e.target.value)} /></label>
       <label className="row"><span className="grow">Etiqueta</span><select className="field" value={v.tag} onChange={e => set('tag', e.target.value)}>{PIN_TAGS.map(t => <option key={t}>{t}</option>)}</select></label>
-      <label className="row"><span className="grow">Imagen (URL)</span><input className="field" inputMode="url" placeholder="opcional" value={v.img.startsWith('data:') ? '' : v.img} onChange={e => set('img', e.target.value)} /></label>
+      <label className="row"><span className="grow">Imagen (URL)</span><input className="field" inputMode="url" placeholder="opcional" value={v.img.startsWith('data:') || esRef(v.img) ? '' : v.img} onChange={e => set('img', e.target.value)} /></label>
       <ShareToggle v={v.shared} set={b => set('shared', b)} />
     </div>
     {v.url.trim() && !pin && <p className="section-f" style={{ color: 'var(--red)' }}>Ese enlace no parece de Pinterest.</p>}
     <Section title="Nota"><div className="group"><textarea className="field" style={{ padding: 14, minHeight: 70, resize: 'none', textAlign: 'left' }} value={v.note} onChange={e => set('note', e.target.value)} /></div></Section>
     <div className="group" style={{ marginTop: 14 }}>
-      {v.img && imgOk && <img src={v.img} alt="" referrerPolicy="no-referrer" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', display: 'block' }} />}
+      {v.img && imgOk && <Foto src={v.img} alt="" referrerPolicy="no-referrer" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', display: 'block' }} />}
       <button className="row" onClick={() => file.current?.click()}><span className="grow" style={{ color: 'var(--accent)' }}>📷 Subir imagen</span></button>
       <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; const img = f && await readPhoto(f, 700, 0.75); if (img) set('img', img) }} />
     </div>

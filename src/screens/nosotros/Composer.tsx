@@ -1,10 +1,16 @@
 import { useRef, useState } from 'react'
+import { subirFoto } from '../../data/fotos'
 import { add, update } from '../../data/store'
 import type { Person } from '../../data/types'
 import { addDays, today } from '../../logic/dates'
 import { NOTE_COLORS, retoSemana, type Post, type PostKind } from '../../logic/posts'
 import { Sheet, toast } from '../../ui/kit'
+import { FOTOS_NUBE, esTexto, metaDe } from '../../logic/fotos'
+import { Foto } from '../../ui/Foto'
 import { readPhoto } from '../../ui/photo'
+
+/** Hay cuenta conectada (sin ella nada sale del teléfono). Firebase se carga solo si hace falta. */
+const account = async () => !!(await import('../../firebase/app')).auth.currentUser
 
 const KINDS: { k: PostKind; label: string; ph: string }[] = [
   { k: 'mensaje', label: 'Mensajito', ph: 'Escríbele algo bonito…' },
@@ -18,14 +24,21 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
   const [surprise, setSurprise] = useState(!!edit?.until)
   const file = useRef<HTMLInputElement>(null)
   const set = (x: Partial<Post>) => setP({ ...p, ...x })
-  const ok = p.kind === 'foto' ? !!p.img : !!p.text?.trim()
+  const [saving, setSaving] = useState(false)
+  const ok = !saving && (p.kind === 'foto' ? !!p.img : !!p.text?.trim())
 
   const pick = async (f?: File) => {
     const img = f && await readPhoto(f)
     if (img) setP(x => ({ ...x, img, kind: x.kind === 'mensaje' ? 'foto' : x.kind })) // lo escrito mientras se achicaba se conserva
   }
-  const save = () => {
+  const save = async () => {
     const data = { kind: p.kind!, text: p.text?.trim() ?? '', img: p.img, place: p.place?.trim() || undefined, color: p.color, until: surprise ? p.until || addDays(today(), 1) : undefined, st: p.kind === 'reto' ? (p.st ?? 'propuesto') : undefined }
+    // Una sorpresa con foto se sube antes de guardar: así el otro teléfono no la recibe antes de la fecha.
+    if (FOTOS_NUBE && data.until && esTexto(data.img) && (await account())) {
+      setSaving(true)
+      try { data.img = await subirFoto(who, data.img, metaDe({ ...(edit ?? { id: '', by: who, vis: 'compartido', ts: 0, updated: 0 }), until: data.until })) }
+      catch { setSaving(false); return toast('Para guardar una sorpresa con foto necesitas internet') }
+    }
     if (edit) update<Post>('posts', edit.id, data)
     else add<Post>('posts', { ...data, rx: {}, replies: [], seen: {} }, who, 'compartido')
     toast(surprise ? `Sorpresa guardada para ${other}` : 'Publicado'); onClose()
@@ -39,7 +52,7 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
 
       {(p.kind === 'foto' || p.img) && (
         <button className="photo-pick" onClick={() => file.current?.click()}>
-          {p.img ? <img src={p.img} alt="Foto elegida" /> : <span>📷 Elegir o tomar foto</span>}
+          {p.img ? <Foto src={p.img} alt="Foto elegida" /> : <span>📷 Elegir o tomar foto</span>}
         </button>
       )}
       <input ref={file} type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0])} />

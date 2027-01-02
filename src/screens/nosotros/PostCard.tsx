@@ -3,6 +3,8 @@ import { remove, update } from '../../data/store'
 import type { Person } from '../../data/types'
 import { fmt, today } from '../../logic/dates'
 import { RX, isSealed, type Post, type RetoSt } from '../../logic/posts'
+import { esRef } from '../../logic/fotos'
+import { Foto } from '../../ui/Foto'
 import { Avatar } from '../../ui/kit'
 
 const ago = (ts: number) => {
@@ -56,11 +58,11 @@ export function PostCard({ p, who, names, colors, avatars, onEdit, onZoom }: {
         {p.img && (
           <figure className="polaroid" style={{ rotate: `${(p.ts % 5) - 2}deg` }}>
             <span className="tape" />
-            <img src={p.img} alt={p.text || 'Foto'} onClick={e => { e.stopPropagation(); if (Date.now() - lastTap.current > 300) setTimeout(() => Date.now() - lastTap.current > 300 && onZoom(p.img!), 320) }} />
+            <Foto src={p.img} alt={p.text || 'Foto'} onClick={e => { e.stopPropagation(); if (Date.now() - lastTap.current > 300) setTimeout(() => Date.now() - lastTap.current > 300 && onZoom(p.img!), 320) }} />
             <figcaption><span className="hand">{p.text}</span>{p.place && <small>📍 {p.place}</small>}</figcaption>
           </figure>
         )}
-        {p.sticker && <div className="sticker-big">{p.sticker.startsWith('data:') ? <img src={p.sticker} alt="Sticker" /> : p.sticker}</div>}
+        {p.sticker && <div className="sticker-big">{p.sticker.startsWith('data:') || esRef(p.sticker) ? <Foto src={p.sticker} alt="Sticker" /> : p.sticker}</div>}
         {!p.img && !p.sticker && p.kind !== 'reto' && (
           <div className={'postit ' + p.kind} style={{ background: p.color, rotate: `${(p.ts % 4) - 1.5}deg` }}>
             {p.kind === 'gratitud' && <span className="ptag">🙏 Gratitud</span>}

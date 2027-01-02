@@ -10,6 +10,7 @@ import { carinoStreak, isSealed, markSeen, preguntaHoy, usePosts, visiblePost, t
 import { Avatar, Section, Sheet, toast } from '../../ui/kit'
 import { HabitList } from '../habits/HabitList'
 import { readPhoto } from '../../ui/photo'
+import { Foto } from '../../ui/Foto'
 import { Composer } from './Composer'
 import { JuntosGrid } from '../juntos/Juntos'
 import { PostCard } from './PostCard'
@@ -120,7 +121,7 @@ function Muro({ who, other, profiles, onMe }: { who: Person; other: Person; prof
 
       <button className="fab" aria-label="Nueva publicación" onClick={() => setCompose({})}>＋</button>
       {(compose || edit) && <Composer who={who} other={names[other]} initial={compose ?? undefined} edit={edit ?? undefined} onClose={() => { setCompose(null); setEdit(null) }} />}
-      {zoom && <div className="zoom" onClick={() => setZoom(null)}><img src={zoom} alt="" /></div>}
+      {zoom && <div className="zoom" onClick={() => setZoom(null)}><Foto src={zoom} /></div>}
     </>
   )
 }
@@ -269,7 +270,7 @@ function Recuerdos({ who, profiles }: { who: Person; profiles: Record<Who, Profi
           <div className="album-page">
             {fotos.slice(page * 2, page * 2 + 2).map((p, i) => (
               <figure key={p.id} className="polaroid" style={{ transform: `rotate(${i ? 2 : -2}deg)` }}>
-                <img src={p.img} alt={p.text} />
+                <Foto src={p.img!} alt={p.text} />
                 <figcaption className="hand">{p.text || p.place || fmt(key(new Date(p.ts)), { day: 'numeric', month: 'short' })}</figcaption>
               </figure>
             ))}

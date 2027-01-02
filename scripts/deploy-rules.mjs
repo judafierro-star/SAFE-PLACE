@@ -10,3 +10,11 @@ const rs = await c.request({ url: B + P + '/rulesets', method: 'POST', data: { s
 const name = `${P}/releases/cloud.firestore`
 await c.request({ url: B + name, method: 'PATCH', data: { release: { name, rulesetName: rs.data.name } } })
 console.log('Rules released:', rs.data.name)
+
+// Reglas de las fotos. Mientras Storage no esté activado solo se avisa y la publicación sigue.
+try {
+  const st = await c.request({ url: B + P + '/rulesets', method: 'POST', data: { source: { files: [{ name: 'storage.rules', content: readFileSync('storage.rules', 'utf8') }] } } })
+  const sn = `${P}/releases/firebase.storage/${credentials.project_id}.firebasestorage.app`
+  await c.request({ url: B + sn, method: 'PATCH', data: { release: { name: sn, rulesetName: st.data.name } } })
+  console.log('Storage rules released:', st.data.name)
+} catch (e) { console.log('::warning::No se publicaron las reglas de fotos (¿Storage sin activar?):', e.message) }

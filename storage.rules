@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Las mismas dos cuentas que en firestore.rules.
+    function who() {
+      return request.auth == null ? null
+        : {'ifIxg50o4aMvbx2t22sFUEW0cVT2': 'j', '9qMWj6I6iIU2mjA23A9OsdzqiYd2': 's'}.get(request.auth.uid, null);
+    }
+    // `abre`: momento en milisegundos desde el que la otra persona ve una sorpresa; '0' si no lo es.
+    function marcada() {
+      return request.resource.metadata.vis in ['privado', 'compartido', 'juntos']
+        && request.resource.metadata.abre.matches('^[0-9]{1,15}$');
+    }
+
+    match /fotos/{owner}/{id} {
+      allow get: if who() != null && (
+        who() == owner
+        || (resource.metadata.vis in ['compartido', 'juntos']
+            && request.time.toMillis() >= int(resource.metadata.abre)));
+      // Subir, cambiar quién la ve y borrar: solo su dueño.
+      allow create, update: if who() == owner && marcada()
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if who() == owner;
+      allow list: if false;
+    }
+  }
+}

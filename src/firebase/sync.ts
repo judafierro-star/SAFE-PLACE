@@ -9,6 +9,8 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { applyRemote, dropPending, readRaw, setRemoteHook } from '../data/store'
 import type { Base, Person } from '../data/types'
 import { auth, fbApp } from './app'
+import { conectarFotos, notarCambios, pasada } from '../data/fotos'
+import { nubeFotos } from './fotos'
 
 export const UIDS: Record<string, Person> = {
   ifIxg50o4aMvbx2t22sFUEW0cVT2: 'j',
@@ -52,6 +54,12 @@ function start(me: Person) {
     setStatus('error')
   }
 
+  conectarFotos(nubeFotos, me, COLS)
+  let espera = 0
+  const moverFotos = () => { clearTimeout(espera); espera = window.setTimeout(() => { if (current === me && uploaded) void pasada() }, 1500) }
+  window.addEventListener('online', moverFotos)
+  stops.push(() => { clearTimeout(espera); window.removeEventListener('online', moverFotos); conectarFotos(null) })
+
   // Local -> nube
   setRemoteHook((key, value, prev) => {
     if (SYNC_DOCS.includes(key)) {
@@ -70,6 +78,8 @@ function start(me: Person) {
         setDoc(doc(d, 'items', itemId(col, i.id)), { col, by: i.by, vis: i.vis, data: clean(i) }).catch(fail(`guardar ${col}`))
       }
       for (const o of oldMap.values()) if (o.by === me) deleteDoc(doc(d, 'items', itemId(col, o.id))).catch(fail(`borrar ${col}`))
+      notarCambios(col, cur, old, me)
+      if (ready.shared && ready.mine) moverFotos()
     }
   })
 
@@ -116,6 +126,7 @@ function start(me: Person) {
     const cols = built ? dirty : new Set([...COLS, ...remote.keys()])
     built = true
     for (const col of cols) applyRemote('c:' + col, [...(remote.get(col)?.values() ?? [])].sort((a, b) => a.ts - b.ts))
+    if (uploaded) moverFotos()
   }
   const listen = (which: 'shared' | 'mine', q: ReturnType<typeof query>) => stops.push(onSnapshot(q, { includeMetadataChanges: true }, snap => {
     const dirty = new Set<string>(), fromServer = !snap.metadata.fromCache

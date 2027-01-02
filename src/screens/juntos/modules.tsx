@@ -8,6 +8,7 @@ import { goodDaysTogether, missingText, treeInfo, TREE_NAMES, type TreeDoc } fro
 import { usePosts, type Post } from '../../logic/posts'
 import { Section, toast } from '../../ui/kit'
 import { readPhoto } from '../../ui/photo'
+import { Foto } from '../../ui/Foto'
 import { FormSheet, type Field } from './Form'
 
 type P = { who: Person }
@@ -187,7 +188,7 @@ export function Capsulas({ who }: P) {
           <div className="card letter" onClick={e => e.stopPropagation()}>
             <span className="kpi-l">Sellada el {longDate(dayOf(open.ts))} por {names[open.by].name}</span>
             <h2>{open.title}</h2>
-            {open.img && <img src={open.img} alt="" />}
+            {open.img && <Foto src={open.img} />}
             <p className="hand">{open.text}</p>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               {canDelete(open, who) ? <button className="btn plain danger" onClick={() => { if (confirm('¿Borrar la cápsula?')) { remove('capsules', open.id); setOpen(null) } }}>Borrar</button> : <span />}
@@ -344,7 +345,7 @@ export function Manada({ who }: P) {
       <div className="pals">
         {items.filter(p => rel === 'Todos' || p.rel === rel).sort((a, b) => a.name.localeCompare(b.name)).map(p => (
           <button key={p.id} className="pal card" onClick={() => e.setEd(p)}>
-            {p.img ? <img src={p.img} alt="" /> : <span className="pal-ic">{REL_IC[p.rel] ?? '🙂'}</span>}
+            {p.img ? <Foto src={p.img} /> : <span className="pal-ic">{REL_IC[p.rel] ?? '🙂'}</span>}
             <b>{p.name}</b><span className="sub">{p.rel}{p.bday ? ` · ${fmt(p.bday, { day: 'numeric', month: 'short' })}` : ''}</span>
           </button>
         ))}
@@ -375,7 +376,7 @@ export function Stickers({ who }: P) {
       <Section title="Emojis"><div className="stickerboard">{EMOJI_ST.map(s => <button key={s} onClick={() => send({ emoji: s })}>{s}</button>)}</div></Section>
       <Section title="Nuestros stickers" footer="Mantén presionado uno tuyo para borrarlo.">
         <div className="stickerboard">
-          {custom.map(s => <button key={s.id} onClick={() => send({ img: s.img })} onContextMenu={ev => { ev.preventDefault(); if (canDelete(s, who) && confirm('¿Borrar sticker?')) remove('stickers', s.id) }}><img src={s.img} alt="" /></button>)}
+          {custom.map(s => <button key={s.id} onClick={() => send({ img: s.img })} onContextMenu={ev => { ev.preventDefault(); if (canDelete(s, who) && confirm('¿Borrar sticker?')) remove('stickers', s.id) }}><Foto src={s.img} alt="" /></button>)}
           <label className="st-add">＋<input type="file" accept="image/*" hidden onChange={ev => create(ev.target.files?.[0])} /></label>
         </div>
       </Section>
@@ -408,7 +409,7 @@ export function Momentos({ who }: P) {
             <span className="tl-dot" />
             <span className="kpi-l">{longDate(m.date)} · {ago(m.date)}</span>
             <b>{m.title}</b>
-            {m.img && <img src={m.img} alt="" />}
+            {m.img && <Foto src={m.img} />}
             {m.text && <span className="sub">{m.text}</span>}
           </button>
         ))}

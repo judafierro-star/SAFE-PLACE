@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { signOut, useProfiles } from '../auth/session'
+import { conFotos } from '../data/fotos'
 import { exportAll, getDoc, importAll, list, patchDoc, setDoc } from '../data/store'
 import { isOldExport, mergeDays, mergeList, planMigration } from '../logic/migrate'
 import { DEFAULT_PROFILES } from '../auth/session'
@@ -39,8 +40,10 @@ export function Mas({ who }: { who: Person }) {
   const setAppearance = (a: Settings['appearance'][Person]) =>
     patchDoc('settings', DEFAULT_SETTINGS, { appearance: { ...settings.appearance, [who]: a } })
 
-  const download = () => {
-    const blob = new Blob([exportAll()], { type: 'application/json' })
+  const download = async () => {
+    const { json, faltan } = await conFotos(exportAll())
+    if (faltan) toast(`Copia sin ${faltan} foto(s): conéctate a internet y vuelve a exportar`)
+    const blob = new Blob([json], { type: 'application/json' })
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `safe-place-${new Date().toISOString().slice(0, 10)}.json` })
     a.click(); URL.revokeObjectURL(a.href)
   }

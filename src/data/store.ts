@@ -148,7 +148,7 @@ export function exportAll(): string {
 }
 
 /** Propios de cada teléfono o de la cuenta: una copia nunca los cambia. */
-const NOT_IMPORTED = ['session', 'pomo', 'c:devices', 'c:icallinks']
+const NOT_IMPORTED = ['session', 'pomo', 'fotos-cola', 'c:devices', 'c:icallinks']
 const isMap = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 const isItem = (i: any): i is Base => isMap(i) && typeof i.id === 'string' && (i.by === 'j' || i.by === 's')
 const newer = (a: Base, b: Base) => (Number(a.updated) || 0) > (Number(b.updated) || 0)

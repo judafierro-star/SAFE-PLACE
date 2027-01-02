@@ -16,6 +16,7 @@
  */
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
+import { getStorage } from 'firebase-admin/storage'
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -23,6 +24,20 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 const MAGIC = Buffer.from('SPBK1')
 const COLLECTIONS = ['docs', 'items', 'meta', 'gift', 'giftpics']
 type Dump = Record<string, Record<string, unknown>>
+const BUCKET = 'safe-place-d8586.firebasestorage.app'
+type Archivo = { base64: string; contentType?: string; metadata?: Record<string, unknown> }
+
+/** Archivos de las fotos (Storage). Si Storage aún no está activado no hay nada que copiar. */
+async function exportFotos(): Promise<Record<string, Archivo>> {
+  const bucket = getStorage().bucket(BUCKET)
+  if (!(await bucket.exists())[0]) { console.error('Storage sin activar: no hay fotos que respaldar aparte.'); return {} }
+  const out: Record<string, Archivo> = {}
+  for (const f of (await bucket.getFiles({ prefix: 'fotos/' }))[0]) {
+    const [buf] = await f.download()
+    out[f.name] = { base64: buf.toString('base64'), contentType: f.metadata.contentType, metadata: f.metadata.metadata as Record<string, unknown> }
+  }
+  return out
+}
 
 const die = (msg: string): never => { console.error('Error: ' + msg); process.exit(1) }
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -73,13 +88,18 @@ async function exportAll(db: Firestore): Promise<string> {
   }
   const counts = COLLECTIONS.map(c => `${c}=${Object.keys(dump[c]).length}`).join(' ')
   console.error(`Exportado: ${counts}`)
-  return JSON.stringify({ app: 'safe-place', at: new Date().toISOString(), data: dump }, replacer)
+  const fotos = await exportFotos()
+  console.error(`Fotos en Storage: ${Object.keys(fotos).length}`)
+  return JSON.stringify({ app: 'safe-place', at: new Date().toISOString(), data: dump, fotos }, replacer)
 }
 
 async function restore(json: string) {
   if (process.env.CONFIRM !== 'yes') die('--restore reescribe Firestore. Repite con CONFIRM=yes si estás seguro.')
   const db = getDb()
-  const dump: Dump = JSON.parse(json, reviver).data
+  const { data: dump, fotos = {} } = JSON.parse(json, reviver) as { data: Dump; fotos?: Record<string, Archivo> }
+  for (const [name, f] of Object.entries(fotos))
+    await getStorage().bucket(BUCKET).file(name).save(Buffer.from(f.base64, 'base64'), { contentType: f.contentType, metadata: { metadata: f.metadata as Record<string, string> } })
+  console.error(`Restauradas ${Object.keys(fotos).length} fotos.`)
   let n = 0
   for (const c of COLLECTIONS) for (const [id, data] of Object.entries(dump[c] ?? {})) { await db.collection(c).doc(id).set(data as any); n++ }
   console.error(`Restaurados ${n} documentos.`)
