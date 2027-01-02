@@ -14,7 +14,8 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso d
 
 ## Encontrado al arreglar A, B, C y fotos
 - [Soporte · alta] Probar en un iPhone real, con la app instalada: «Olvidé mi clave» y la entrada a Maestro. La ventana de Google podría bloquearse. Listo cuando: las dos funcionan.
-- [Mejora · media] **Fotos en la nube**: construido en `claude/vigilant-einstein-l6061r`, apagado. Faltan la primera publicación (sí del dueño), activar Storage y la segunda publicación; orden en `docs/FOTOS.md`. Sin comprobar: Storage real, permisos de la cuenta de servicio y teléfonos. Listo cuando: el álbum de los dos muestra las mismas fotos tras la mudanza.
+- [Mejora · media] **Fotos en la nube**: primera publicación hecha el 2027-01-02 (apagadas, con el aviso de memoria llena). Faltan `BACKUP_KEY`, activar Storage y la segunda publicación; orden en `docs/FOTOS.md`. Sin comprobar: Storage real y teléfonos. Listo cuando: el álbum de los dos muestra las mismas fotos tras la mudanza.
+- [Soporte · alta] Antes de la segunda publicación: las reglas de fotos no se pudieron publicar (`The caller does not have permission`). Revisar tras activar Storage; puede faltar un permiso a la cuenta de servicio. Con las fotos encendidas la publicación se detiene si sigue igual.
 - [Soporte · baja] El respaldo junta las fotos en un solo texto: con varios cientos de fotos hay que sacarlas a archivos aparte.
 - [Mejora · media] Hacer esperar tras varias claves incorrectas: hoy se puede intentar sin límite.
 - [Soporte · media] En lo «de los dos», quien no lo creó puede cambiar «Quién lo ve» (`EventSheet.tsx`, y `HabitSheet.tsx` al quitar «De equipo») y la nube rechaza ese cambio completo. Listo cuando: esa opción solo le sale al autor.
@@ -25,7 +26,7 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso d
 - Sin comprobar: importar en un teléfono real con la cuenta conectada y cómo se ve el sobre cerrado; una foto de la cámara de un iPhone.
 
 ## En curso (2027-01-02)
-- El aviso de memoria llena va dentro de la rama de fotos en la nube; se publica con la primera publicación.
+- Aviso de memoria llena: publicado con la primera publicación de fotos.
 
 ## Decidido, sin empezar
 - [Soporte · media] `deploy.yml` no evita dos publicaciones a la vez y la más vieja podría quedar encima: agregar un grupo `concurrency`. Mientras tanto, publicar de a una.
