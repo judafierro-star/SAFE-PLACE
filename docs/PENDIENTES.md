@@ -2,7 +2,7 @@
 
 Análisis del 2027-01-01 (solo lectura). Al resolver algo, quitarlo de aquí. El repositorio es público: nada personal en este archivo.
 «Comprobado» = visto en el código o en los registros; no en teléfonos reales.
-Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5 y el primer paso de 7 (por eso faltan esos números).
+Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso de 7 y la sección «Pendientes» (por eso faltan esos números).
 
 ## Errores y mejoras, de lo más a lo menos importante
 1. [Soporte · alta] **Respaldo semanal apagado** (comprobado). `backup.yml` termina «bien» pero se salta: falta el secreto `BACKUP_KEY` o no está disponible. Crear el secreto, correrlo a mano y probar que se descifra. Que avise cuando se salte. `BACKUP_KEY` la crea el dueño. Listo cuando: una ejecución a mano guarda el respaldo, se descifra y, sin la clave, la tarea falla con aviso.
@@ -14,7 +14,7 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5 y el primer paso 
 
 ## Encontrado al arreglar A, B, C y fotos
 - [Soporte · alta] Probar en un iPhone real, con la app instalada: «Olvidé mi clave» y la entrada a Maestro. La ventana de Google podría bloquearse. Listo cuando: las dos funcionan.
-- [Mejora · media] **Guardar las fotos fuera de la memoria del navegador**: es de unos 5 MB y las fotos van dentro como texto, así que se llena con unas decenas. Cambio grande: plan antes. Recomendado como lo siguiente. Listo cuando: muchas fotos no llenan la memoria y las ya guardadas se siguen viendo.
+- [Mejora · media] **Guardar las fotos fuera de la memoria del navegador**: es de unos 5 MB y las fotos van dentro como texto, así que se llena con unas decenas. Cambio grande: plan antes. El dueño lo pidió el 2027-01-02: en espera de que abra la tarjeta que tiene en la conversación de fotos (Opus); no abrir otra. Listo cuando: muchas fotos no llenan la memoria y las ya guardadas se siguen viendo.
 - [Mejora · media] Hacer esperar tras varias claves incorrectas: hoy se puede intentar sin límite.
 - [Soporte · media] En lo «de los dos», quien no lo creó puede cambiar «Quién lo ve» (`EventSheet.tsx`, y `HabitSheet.tsx` al quitar «De equipo») y la nube rechaza ese cambio completo. Listo cuando: esa opción solo le sale al autor.
 - [Soporte · baja] `Mas.tsx`: el nombre de la copia descargada usa la hora UTC y puede salir con fecha de mañana.
@@ -25,7 +25,6 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5 y el primer paso 
 
 ## En curso (2027-01-02)
 - Fotos (7), paso 2: aviso de memoria llena, listo y revisado en `claude/fotos-pesadas`. Falta el sí del dueño para publicar.
-- Sección «Pendientes» (reúne Trabajo, Iglesia y Proyectos): lista y revisada en `claude/seccion-pendientes`. Falta el sí del dueño para publicar. Va antes que la de fotos.
 
 ## Decidido, sin empezar
 - [Soporte · media] `deploy.yml` no evita dos publicaciones a la vez y la más vieja podría quedar encima: agregar un grupo `concurrency`. Mientras tanto, publicar de a una.
