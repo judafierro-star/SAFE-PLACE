@@ -2,7 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeAll, expect, it, vi } from 'vitest'
-import { applyRemote, readRaw, setDoc } from '../src/data/store'
+import { applyRemote, readRaw, setDoc, setRemoteHook } from '../src/data/store'
 import { ToastHost, toast } from '../src/ui/kit'
 
 beforeAll(() => { (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true })
@@ -15,11 +15,14 @@ it('con la memoria llena avisa una sola vez y no lo tapa otro mensaje', () => {
   expect(aviso()).toHaveLength(0)
 
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('llena', 'QuotaExceededError') })
+  const nube = vi.fn()
+  setRemoteHook(nube)
   act(() => { setDoc('prueba', 2); toast('Publicado') })
   act(() => { setDoc('prueba', 3); applyRemote('otra', 4) })
   expect(aviso()).toHaveLength(1)
   expect(box.textContent).toContain('Publicado')
   expect(readRaw('prueba', 0)).toBe(3) // en pantalla se sigue viendo
+  expect(nube).toHaveBeenLastCalledWith('prueba', 3, 2) // y se sigue enviando a la nube
 
   act(() => box.querySelector<HTMLButtonElement>('[role=alert] button')!.click())
   act(() => setDoc('prueba', 5))
