@@ -131,6 +131,12 @@ export function exportAll(): string {
     if (!k.startsWith(PREFIX)) continue
     try { data[k.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(k)!) } catch { /* marcas sueltas del teléfono (texto, no datos) */ }
   }
+  // La huella de una clave corta se puede adivinar: no sale en la copia.
+  if (isMap(data.profiles)) data.profiles = Object.fromEntries(Object.entries(data.profiles).map(([k, v]) => {
+    if (!isMap(v)) return [k, v]
+    const { pinHash: _, ...rest } = v
+    return [k, rest]
+  }))
   return JSON.stringify({ app: 'safe-place', version: 1, exported: new Date().toISOString(), data }, null, 2)
 }
 

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { setPin, signOut, useProfiles } from '../auth/session'
+import { signOut, useProfiles } from '../auth/session'
 import { exportAll, getDoc, importAll, list, patchDoc, setDoc } from '../data/store'
 import { isOldExport, mergeDays, mergeList, planMigration } from '../logic/migrate'
 import { DEFAULT_PROFILES } from '../auth/session'
 import { DEFAULT_SETTINGS, useSettings } from '../data/settings'
 import type { Person, Settings } from '../data/types'
-import { Avatar, Section, Sheet, toast } from '../ui/kit'
+import { Avatar, Section, toast } from '../ui/kit'
+import { CambiarClave } from './Clave'
 import { CuentaSection } from './Cuenta'
 import { NotificacionesSection } from './Notificaciones'
 import { Cumple } from '../ui/Cumple'
@@ -101,10 +102,9 @@ export function Mas({ who }: { who: Person }) {
       <CuentaSection />
       <NotificacionesSection who={who} />
 
-      <Section title="Seguridad" footer="La clave protege este dispositivo. Al conectar Firebase se suma Iniciar sesión con Apple y Face ID.">
+      <Section title="Seguridad" footer="La clave cuida la pantalla y vale en todos tus teléfonos. Tus datos en la nube los cuida tu cuenta de Google.">
         <div className="group">
-          <button className="row" onClick={() => setPinSheet(true)}><span className="grow">{me.pinHash ? 'Cambiar clave' : 'Poner clave'}</span><span className="chev">›</span></button>
-          {me.pinHash && <button className="row" onClick={async () => { await setPin(who, null); toast('Clave quitada') }}><span className="grow" style={{ color: 'var(--red)' }}>Quitar clave</span></button>}
+          <button className="row" onClick={() => setPinSheet(true)}><span className="grow">Cambiar clave</span><span className="chev">›</span></button>
         </div>
       </Section>
 
@@ -121,23 +121,8 @@ export function Mas({ who }: { who: Person }) {
       </Section>
       <p className="section-f" style={{ textAlign: 'center', marginTop: 20 }}>{settings.appTitle} · versión {__BUILD__}</p>
 
-      {pinSheet && <PinSheet who={who} onClose={() => setPinSheet(false)} />}
+      {pinSheet && <CambiarClave who={who} onClose={() => setPinSheet(false)} />}
     </>
-  )
-}
-
-export function PinSheet({ who, onClose }: { who: 'j' | 's' | 'm'; onClose: () => void }) {
-  const [a, setA] = useState(''), [b, setB] = useState('')
-  const ok = /^\d{4,6}$/.test(a) && a === b
-  const save = async () => { await setPin(who, a); toast('Clave guardada'); onClose() }
-  return (
-    <Sheet title="Clave" onClose={onClose} action={<button className="btn plain" disabled={!ok} onClick={save} style={{ fontWeight: 600 }}>Guardar</button>}>
-      <div className="group">
-        <label className="row"><span className="grow">Nueva clave</span><input className="field" inputMode="numeric" type="password" maxLength={6} placeholder="4 a 6 dígitos" value={a} onChange={e => setA(e.target.value.replace(/\D/g, ''))} /></label>
-        <label className="row"><span className="grow">Repetir</span><input className="field" inputMode="numeric" type="password" maxLength={6} value={b} onChange={e => setB(e.target.value.replace(/\D/g, ''))} /></label>
-      </div>
-      {b.length >= 4 && a !== b && <p className="section-f" style={{ color: 'var(--red)' }}>Las claves no coinciden</p>}
-    </Sheet>
   )
 }
 
