@@ -14,8 +14,7 @@ Hecho y publicado el 2027-01-01: 2, 3, 6 y 8. El 2027-01-02: 5, el primer paso d
 
 ## Encontrado al arreglar A, B, C y fotos
 - [Soporte · media] Probar en un iPhone real, con la app instalada, «Olvidé mi clave»: la ventana de Google podría bloquearse. Maestro ya funciona (lo confirmó el dueño el 2027-01-02). Listo cuando: se recupera una clave en el teléfono.
-- [Mejora · media] **Fotos en la nube**: primera publicación hecha el 2027-01-02 (apagadas, con el aviso de memoria llena). Faltan `BACKUP_KEY`, activar Storage y la segunda publicación; orden en `docs/FOTOS.md`. Sin comprobar: Storage real y teléfonos. Listo cuando: el álbum de los dos muestra las mismas fotos tras la mudanza.
-- [Soporte · alta] Antes de la segunda publicación: las reglas de fotos no se pudieron publicar (`The caller does not have permission`). Revisar tras activar Storage; puede faltar un permiso a la cuenta de servicio. Con las fotos encendidas la publicación se detiene si sigue igual.
+- [Mejora · media] **Fotos en la nube**: primera publicación hecha, Storage activado y reglas de fotos publicadas (2027-01-02). Faltan `BACKUP_KEY` con respaldo probado y la segunda publicación; orden en `docs/FOTOS.md`. Sin comprobar: subir y ver fotos reales en los teléfonos. Listo cuando: el álbum de los dos muestra las mismas fotos tras la mudanza.
 - [Soporte · baja] El respaldo junta las fotos en un solo texto: con varios cientos de fotos hay que sacarlas a archivos aparte.
 - [Mejora · media] Hacer esperar tras varias claves incorrectas: hoy se puede intentar sin límite.
 - [Soporte · media] En lo «de los dos», quien no lo creó puede cambiar «Quién lo ve» (`EventSheet.tsx`, y `HabitSheet.tsx` al quitar «De equipo») y la nube rechaza ese cambio completo. Listo cuando: esa opción solo le sale al autor.
