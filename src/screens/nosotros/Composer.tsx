@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import { add, update } from '../../data/store'
 import type { Person } from '../../data/types'
 import { addDays, today } from '../../logic/dates'
-import { NOTE_COLORS, retoSemana, shrinkImage, type Post, type PostKind } from '../../logic/posts'
+import { NOTE_COLORS, retoSemana, type Post, type PostKind } from '../../logic/posts'
 import { Sheet, toast } from '../../ui/kit'
+import { readPhoto } from '../../ui/photo'
 
 const KINDS: { k: PostKind; label: string; ph: string }[] = [
   { k: 'mensaje', label: 'Mensajito', ph: 'Escríbele algo bonito…' },
@@ -19,7 +20,10 @@ export function Composer({ who, other, initial, edit, onClose }: { who: Person; 
   const set = (x: Partial<Post>) => setP({ ...p, ...x })
   const ok = p.kind === 'foto' ? !!p.img : !!p.text?.trim()
 
-  const pick = async (f?: File) => { if (f) set({ img: await shrinkImage(f), kind: p.kind === 'mensaje' ? 'foto' : p.kind }) }
+  const pick = async (f?: File) => {
+    const img = f && await readPhoto(f)
+    if (img) setP(x => ({ ...x, img, kind: x.kind === 'mensaje' ? 'foto' : x.kind })) // lo escrito mientras se achicaba se conserva
+  }
   const save = () => {
     const data = { kind: p.kind!, text: p.text?.trim() ?? '', img: p.img, place: p.place?.trim() || undefined, color: p.color, until: surprise ? p.until || addDays(today(), 1) : undefined, st: p.kind === 'reto' ? (p.st ?? 'propuesto') : undefined }
     if (edit) update<Post>('posts', edit.id, data)

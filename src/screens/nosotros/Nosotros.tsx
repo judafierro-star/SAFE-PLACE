@@ -6,9 +6,10 @@ import { DEFAULT_PROFILES } from '../../auth/session'
 import { DAY_LETTERS, addDays, fmt, key, mondayOf, today } from '../../logic/dates'
 import { dayScore, useChecks, useHabits } from '../../logic/habits'
 import { moodInfo, moodOf, useMoods } from '../../logic/mood'
-import { carinoStreak, isSealed, markSeen, preguntaHoy, shrinkImage, usePosts, visiblePost, type Post, type PostKind } from '../../logic/posts'
+import { carinoStreak, isSealed, markSeen, preguntaHoy, usePosts, visiblePost, type Post, type PostKind } from '../../logic/posts'
 import { Avatar, Section, Sheet, toast } from '../../ui/kit'
 import { HabitList } from '../habits/HabitList'
+import { readPhoto } from '../../ui/photo'
 import { Composer } from './Composer'
 import { JuntosGrid } from '../juntos/Juntos'
 import { PostCard } from './PostCard'
@@ -296,7 +297,7 @@ function ProfileSheet({ who, p, onClose }: { who: Person; p: Profile; onClose: (
         <Avatar name={p.name} src={avatar} size={96} color={COLORS[who]} />
         <button className="btn plain" onClick={() => file.current?.click()}>{avatar ? 'Cambiar foto' : 'Poner foto'}</button>
         {avatar && <button className="btn plain danger" onClick={() => setAvatar(undefined)}>Quitar foto</button>}
-        <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) setAvatar(await shrinkImage(f, 320, 0.8)) }} />
+        <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; const img = f && await readPhoto(f, 320, 0.8, 100_000); if (img) setAvatar(img) }} /* va en `profiles` junto a las demás: pequeña */ />
       </div>
       <Section title="Sobre mí">
         <div className="group"><textarea className="field" maxLength={140} style={{ padding: 14, minHeight: 80, resize: 'none', textAlign: 'left' }} placeholder="Algo que el otro vea en el muro" value={about} onChange={e => setAbout(e.target.value)} /></div>

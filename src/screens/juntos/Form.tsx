@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { shrinkImage } from '../../logic/posts'
 import { Sheet } from '../../ui/kit'
+import { readPhoto } from '../../ui/photo'
 
 export type Field =
   | { k: string; label: string; type: 'text' | 'url' | 'date' | 'number'; ph?: string; req?: boolean }
@@ -61,7 +61,7 @@ export function FormSheet({ title, fields, initial = {}, onSave, onDelete, onClo
           {v[imgField.k] && <img src={v[imgField.k]} alt="" style={{ width: '100%', maxHeight: 240, objectFit: 'cover', display: 'block' }} />}
           <button className="row" onClick={() => file.current?.click()}><span className="grow" style={{ color: 'var(--accent)' }}>📷 {v[imgField.k] ? 'Cambiar foto' : imgField.label}</span></button>
           {v[imgField.k] && <button className="row" onClick={() => set(imgField.k, undefined)}><span className="grow" style={{ color: 'var(--red)' }}>Quitar foto</span></button>}
-          <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) set(imgField.k, await shrinkImage(f, 900, 0.8)) }} />
+          <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; const img = f && await readPhoto(f, 900, 0.8); if (img) set(imgField.k, img) }} />
         </div>
       )}
       {onDelete && <button className="btn block danger" style={{ marginTop: 18 }} onClick={() => { if (confirm('¿Borrar?')) { onDelete(); onClose() } }}>Borrar</button>}
