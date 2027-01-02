@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { dismissStorageFull, useStorageFull } from '../data/store'
 
 export function Sheet({ title, onClose, children, action }: { title: string; onClose: () => void; children: ReactNode; action?: ReactNode }) {
   useEffect(() => {
@@ -29,7 +30,18 @@ export function ToastHost() {
     let t: number
     pushToast = m => { setMsg(m); clearTimeout(t); t = window.setTimeout(() => setMsg(null), 2400) }
   }, [])
-  return msg ? <div className="toast" role="status">{msg}</div> : null
+  const full = useStorageFull()
+  return (
+    <>
+      {msg && <div className="toast" role="status">{msg}</div>}
+      {full && (
+        <div className="memoria" role="alert">
+          <span>La memoria de la app en este teléfono está llena. Puede que lo nuevo no quede guardado aquí.</span>
+          <button className="btn plain" onClick={dismissStorageFull}>Entendido</button>
+        </div>
+      )}
+    </>
+  )
 }
 
 export function Avatar({ name, src, size = 40, color }: { name: string; src?: string; size?: number; color: string }) {
