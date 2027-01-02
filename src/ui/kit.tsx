@@ -36,7 +36,7 @@ export function ToastHost() {
       {msg && <div className="toast" role="status">{msg}</div>}
       {full && (
         <div className="memoria" role="alert">
-          <span>La memoria de la app en este teléfono está llena. Borra fotos que ya no quieras y revisa que tengas internet.</span>
+          <span>La memoria de la app en este teléfono está llena. Con tu cuenta conectada (Más → Cuenta en la nube) e internet, lo nuevo queda guardado en la nube.</span>
           <button className="btn plain" onClick={dismissStorageFull}>Entendido</button>
         </div>
       )}

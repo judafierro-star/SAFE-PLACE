@@ -20,6 +20,7 @@ it('con la memoria llena avisa una sola vez y no lo tapa otro mensaje', () => {
   act(() => { setDoc('prueba', 2); toast('Publicado') })
   act(() => { setDoc('prueba', 3); applyRemote('otra', 4) })
   expect(aviso()).toHaveLength(1)
+  expect(aviso()[0].textContent).toContain('Más → Cuenta en la nube')
   expect(box.textContent).toContain('Publicado')
   expect(readRaw('prueba', 0)).toBe(3) // en pantalla se sigue viendo
   expect(nube).toHaveBeenLastCalledWith('prueba', 3, 2) // y se sigue enviando a la nube
